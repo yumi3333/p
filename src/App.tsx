@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from "react";
 import { useItems } from "@/hooks/use-items";
-import { ItemCategory, CATEGORY_COLORS, CATEGORY_DOT_COLORS, getCategories, saveCategories, DEFAULT_CATEGORIES } from "@/types/item";
+import { ItemCategory, CATEGORY_COLORS, getCategories, saveCategories, DEFAULT_CATEGORIES } from "@/types/item";
 import { AddItemForm } from "@/components/AddItemForm";
 import { ItemCard } from "@/components/ItemCard";
 import { GroupItemCard } from "@/components/GroupItemCard";

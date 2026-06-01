@@ -1,9 +1,9 @@
-import React, { useState, useMemo } from "react";
+import { useState, useMemo } from "react";
 import { Item, CATEGORY_COLORS } from "@/types/item";
 import { getItemTip } from "@/utils/tips";
 import {
   CheckCircleIcon, TrashIcon, WrenchIcon, ClockIcon, CalendarIcon,
-  DollarSignIcon, AlertTriangleIcon, UndoIcon, ShoppingBagIcon,
+  AlertTriangleIcon, ShoppingBagIcon,
   ChevronDownIcon, LightbulbIcon, DropletsIcon, LipstickIcon,
   UtensilsIcon, PillIcon, HomeIcon, PackageIcon,
 } from "@/components/icons";
@@ -26,7 +26,7 @@ export function GroupItemCard({
   onConsume,
   onDiscard,
   onRepurpose,
-  onRestore,
+  onRestore: _onRestore,
   getExpiryStatus,
   getExpiryDays,
   getExpiryDate,

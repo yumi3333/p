@@ -1,8 +1,8 @@
-import React, { useState, useMemo } from "react";
-import { Item, CATEGORY_COLORS, CATEGORY_DOT_COLORS } from "@/types/item";
+import { useState, useMemo } from "react";
+import { Item, CATEGORY_COLORS } from "@/types/item";
 import { getItemTip } from "@/utils/tips";
 import { formatDate } from "@/lib/utils";
-import { CheckCircleIcon, TrashIcon, WrenchIcon, ClockIcon, CalendarIcon, DollarSignIcon, AlertTriangleIcon, UndoIcon, ShoppingBagIcon, ChevronDownIcon, LightbulbIcon, DropletsIcon, LipstickIcon, UtensilsIcon, PillIcon, HomeIcon, PackageIcon, SealedBoxIcon, OpenBoxIcon } from "@/components/icons";
+import { CheckCircleIcon, TrashIcon, WrenchIcon, ClockIcon, DollarSignIcon, AlertTriangleIcon, UndoIcon, ShoppingBagIcon, ChevronDownIcon, LightbulbIcon, DropletsIcon, LipstickIcon, UtensilsIcon, PillIcon, HomeIcon, PackageIcon, SealedBoxIcon, OpenBoxIcon } from "@/components/icons";
 
 interface ItemCardProps {
   item: Item;
