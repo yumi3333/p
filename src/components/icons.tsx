@@ -533,11 +533,10 @@ export function SealedBoxIcon({ className = "", size = 24 }: IconProps) {
       strokeLinejoin="round"
       className={className}
     >
-      <path d="M12 2v20" />
-      <path d="M2 12h20" />
-      <path d="M12 2 3 7v10l9 5 9-5V7Z" />
-      <path d="M12 12 3 7" />
-      <path d="M12 12 21 7" />
+      <path d="m12 2 9 5v10l-9 5-9-5V7Z" />
+      <path d="m3 7 9 5 9-5" />
+      <path d="M12 22V12" />
+      <path d="M7.5 9.5 16.5 4.5" />
     </svg>
   );
 }
@@ -586,6 +585,26 @@ export function GripVerticalIcon({ className = "", size = 24 }: IconProps) {
       <circle cx="15" cy="12" r="1" />
       <circle cx="9" cy="19" r="1" />
       <circle cx="15" cy="19" r="1" />
+    </svg>
+  );
+}
+
+export function PencilIcon({ className = "", size = 24 }: IconProps) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+    >
+      <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
+      <path d="m15 5 4 4" />
     </svg>
   );
 }

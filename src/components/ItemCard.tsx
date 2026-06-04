@@ -1,8 +1,8 @@
-import { useState, useMemo } from "react";
-import { Item, CATEGORY_COLORS } from "@/types/item";
+import React, { useState, useMemo } from "react";
+import { Item, CATEGORY_COLORS, CATEGORY_DOT_COLORS } from "@/types/item";
 import { getItemTip } from "@/utils/tips";
 import { formatDate } from "@/lib/utils";
-import { CheckCircleIcon, TrashIcon, WrenchIcon, ClockIcon, DollarSignIcon, AlertTriangleIcon, UndoIcon, ShoppingBagIcon, ChevronDownIcon, LightbulbIcon, DropletsIcon, LipstickIcon, UtensilsIcon, PillIcon, HomeIcon, PackageIcon, SealedBoxIcon, OpenBoxIcon } from "@/components/icons";
+import { CheckCircleIcon, TrashIcon, WrenchIcon, ClockIcon, CalendarIcon, AlertTriangleIcon, UndoIcon, ShoppingBagIcon, ChevronDownIcon, LightbulbIcon, DropletsIcon, LipstickIcon, UtensilsIcon, PillIcon, HomeIcon, PackageIcon, SealedBoxIcon, OpenBoxIcon, PencilIcon } from "@/components/icons";
 
 interface ItemCardProps {
   item: Item;
@@ -10,6 +10,8 @@ interface ItemCardProps {
   onDiscard: (id: string) => void;
   onRepurpose: (id: string) => void;
   onRestore: (id: string) => void;
+  onEdit: (item: Item) => void;
+  onToggleOpened: (id: string) => void;
   expiryStatus: "safe" | "warning" | "expired" | "consumed" | "unknown";
   expiryDays: number | null;
   expiryDate: string | null;
@@ -22,6 +24,8 @@ export function ItemCard({
   onDiscard,
   onRepurpose,
   onRestore,
+  onEdit,
+  onToggleOpened,
   expiryStatus,
   expiryDays,
   expiryDate,
@@ -104,6 +108,15 @@ export function ItemCard({
   };
   const CategoryIcon = getCategoryIcon();
 
+  // 计算开封过期日
+  const openedExpiryDateStr = item.openedDate && item.openedExpiryMonths > 0
+    ? (() => {
+        const d = new Date(item.openedDate);
+        d.setMonth(d.getMonth() + item.openedExpiryMonths);
+        return `${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()}`;
+      })()
+    : null;
+
   return (
     <div
       className={`rounded-xl border bg-white shadow-sm hover:shadow-md transition-all duration-200 cursor-pointer ${
@@ -140,20 +153,41 @@ export function ItemCard({
               <p className="mt-1 text-xs text-slate-400 truncate">{item.notes}</p>
             )}
           </div>
-          <ChevronDownIcon
-            size={16}
-            className={`mt-1 text-slate-400 transition-transform flex-shrink-0 ${expanded ? "rotate-180" : ""}`}
-          />
+          <div className="flex items-center gap-1">
+            {item.status === "active" && item.openedExpiryMonths > 0 && (
+              <button
+                onClick={(e) => { e.stopPropagation(); onToggleOpened(item.id); }}
+                className={`flex h-7 items-center justify-center gap-1 rounded-lg px-2 text-xs font-medium transition-colors cursor-pointer ${
+                  item.openedDate
+                    ? "bg-green-100 text-green-700 hover:bg-green-200"
+                    : "bg-slate-100 text-slate-500 hover:bg-slate-200"
+                }`}
+                title={item.openedDate ? "已开封，点击取消" : "点击标记为已开封"}
+              >
+                {item.openedDate ? <OpenBoxIcon size={12} /> : <SealedBoxIcon size={12} />}
+                {item.openedDate ? "已开封" : "开封"}
+              </button>
+            )}
+            <button
+              onClick={(e) => { e.stopPropagation(); onEdit(item); }}
+              className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition-colors cursor-pointer"
+              title="编辑"
+            >
+              <PencilIcon size={14} />
+            </button>
+            <ChevronDownIcon
+              size={16}
+              className={`text-slate-400 transition-transform flex-shrink-0 ${expanded ? "rotate-180" : ""}`}
+            />
+          </div>
         </div>
 
         {/* Quick info row */}
         <div className="mt-3 flex items-center gap-4 flex-wrap text-xs text-slate-500">
           {expiryDate && (
             <div className={`flex items-center gap-1 ${getExpiryTextColor()}`}>
-              {item.openedDate ? <OpenBoxIcon size={12} /> : <SealedBoxIcon size={12} />}
-              <span>
-                {item.openedDate ? "开封过期日" : "未开封过期日"}：{expiryDate}
-              </span>
+              <CalendarIcon size={12} />
+              <span>过期日：{expiryDate}</span>
             </div>
           )}
           {expiryDays !== null && item.status === "active" && (
@@ -162,64 +196,90 @@ export function ItemCard({
               <span>{getExpiryText()}</span>
             </div>
           )}
-          {item.purchasePrice && (
-            <div className="flex items-center gap-1">
-              <DollarSignIcon size={12} />
-              <span>¥{item.purchasePrice.toFixed(2)}</span>
-            </div>
-          )}
         </div>
       </div>
 
       {/* Expanded details */}
       {expanded && (
         <div className="border-t border-slate-100 px-4 py-3 space-y-2">
-          <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
-            {item.productionDate && (
-              <div>
-                <span className="text-slate-400">生产日期：</span>
-                <span className="text-slate-700">{formatDate(item.productionDate)}</span>
-              </div>
-            )}
-            {item.shelfLifeMonths > 0 && (
-              <div>
-                <span className="text-slate-400">保质时长：</span>
-                <span className="text-slate-700">{item.shelfLifeMonths} 个月</span>
-              </div>
-            )}
-            {item.purchaseDate && (
+          <div className="grid grid-cols-3 gap-x-4 gap-y-2 text-xs">
+            {/* 第一排：购入日期 | 购入价格 | — */}
+            {item.purchaseDate ? (
               <div>
                 <span className="text-slate-400">购入日期：</span>
                 <span className="text-slate-700">{formatDate(item.purchaseDate)}</span>
               </div>
+            ) : (
+              <span />
             )}
-            {item.sealedExpiryDate && (
+            {item.purchasePrice ? (
+              <div>
+                <span className="text-slate-400">购入价格：</span>
+                <span className="text-slate-700 font-semibold">¥{item.purchasePrice.toFixed(2)}</span>
+              </div>
+            ) : (
+              <span />
+            )}
+            <span />
+
+            {/* 第二排：生产日期 | 未开封保质期 | 未开封过期日 */}
+            {item.productionDate ? (
+              <div>
+                <span className="text-slate-400">生产日期：</span>
+                <span className="text-slate-700">{formatDate(item.productionDate)}</span>
+              </div>
+            ) : (
+              <span />
+            )}
+            {item.shelfLifeMonths > 0 ? (
+              <div>
+                <span className="text-slate-400 inline-flex items-center gap-1">
+                  <SealedBoxIcon size={10} />未开封保质期：
+                </span>
+                <span className="text-slate-700">{item.shelfLifeMonths} 个月</span>
+              </div>
+            ) : (
+              <span />
+            )}
+            {item.sealedExpiryDate ? (
               <div>
                 <span className="text-slate-400 inline-flex items-center gap-1">
                   <SealedBoxIcon size={10} />未开封过期日：
                 </span>
                 <span className="text-slate-700">{formatDate(item.sealedExpiryDate)}</span>
               </div>
+            ) : (
+              <span />
             )}
-            {item.openedDate && (
+
+            {/* 第三排：开封日期 | 开封保质期 | 开封过期日 */}
+            {item.openedDate ? (
               <div>
                 <span className="text-slate-400">开封日期：</span>
                 <span className="text-slate-700">{formatDate(item.openedDate)}</span>
               </div>
+            ) : (
+              <span />
             )}
-            {item.openedExpiryMonths > 0 && (
+            {item.openedExpiryMonths > 0 ? (
               <div>
                 <span className="text-slate-400 inline-flex items-center gap-1">
                   <OpenBoxIcon size={10} />开封保质期：
                 </span>
                 <span className="text-slate-700">{item.openedExpiryMonths} 个月</span>
               </div>
+            ) : (
+              <span />
             )}
-            {item.purchasePrice && (
+            {openedExpiryDateStr ? (
               <div>
-                <span className="text-slate-400">购入价格：</span>
-                <span className="text-slate-700 font-semibold">¥{item.purchasePrice.toFixed(2)}</span>
+                <span className="text-slate-400 inline-flex items-center gap-1">
+                  <OpenBoxIcon size={10} />开封过期日：
+                </span>
+                <span className="text-slate-700">{openedExpiryDateStr}</span>
               </div>
+            ) : (
+              <span />
             )}
           </div>
 
@@ -266,7 +326,7 @@ export function ItemCard({
                   {expiryStatus === "warning" && (
                     <button
                       onClick={(e) => { e.stopPropagation(); onDiscard(item.id); }}
-                      className="flex items-center justify-center gap-1.5 rounded-lg border border-red-200 px-3 py-2 text-xs font-medium text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
+                      className="flex-1 flex items-center justify-center gap-1.5 rounded-lg bg-red-600 px-3 py-2 text-xs font-bold text-white hover:bg-red-700 transition-colors cursor-pointer"
                     >
                       <TrashIcon size={14} />
                       丢弃
@@ -274,14 +334,41 @@ export function ItemCard({
                   )}
                 </>
               )}
-              {(isInTrash || isInRepurpose) && (
-                <button
-                  onClick={(e) => { e.stopPropagation(); onRestore(item.id); }}
-                  className="flex-1 flex items-center justify-center gap-1.5 rounded-lg bg-slate-600 px-3 py-2 text-xs font-bold text-white hover:bg-slate-700 transition-colors cursor-pointer"
-                >
-                  <UndoIcon size={14} />
-                  恢复至库存
-                </button>
+              {isInTrash && (
+                <>
+                  <button
+                    onClick={(e) => { e.stopPropagation(); onRestore(item.id); }}
+                    className="flex-1 flex items-center justify-center gap-1.5 rounded-lg bg-slate-600 px-3 py-2 text-xs font-bold text-white hover:bg-slate-700 transition-colors cursor-pointer"
+                  >
+                    <UndoIcon size={14} />
+                    恢复至库存
+                  </button>
+                  <button
+                    onClick={(e) => { e.stopPropagation(); onRepurpose(item.id); }}
+                    className="flex-1 flex items-center justify-center gap-1.5 rounded-lg bg-violet-600 px-3 py-2 text-xs font-bold text-white hover:bg-violet-700 transition-colors cursor-pointer"
+                  >
+                    <WrenchIcon size={14} />
+                    移到改造间
+                  </button>
+                </>
+              )}
+              {isInRepurpose && (
+                <>
+                  <button
+                    onClick={(e) => { e.stopPropagation(); onRestore(item.id); }}
+                    className="flex-1 flex items-center justify-center gap-1.5 rounded-lg bg-slate-600 px-3 py-2 text-xs font-bold text-white hover:bg-slate-700 transition-colors cursor-pointer"
+                  >
+                    <UndoIcon size={14} />
+                    恢复至库存
+                  </button>
+                  <button
+                    onClick={(e) => { e.stopPropagation(); onDiscard(item.id); }}
+                    className="flex-1 flex items-center justify-center gap-1.5 rounded-lg bg-red-600 px-3 py-2 text-xs font-bold text-white hover:bg-red-700 transition-colors cursor-pointer"
+                  >
+                    <TrashIcon size={14} />
+                    移到垃圾桶
+                  </button>
+                </>
               )}
             </div>
           )}

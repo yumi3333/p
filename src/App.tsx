@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from "react";
 import { useItems } from "@/hooks/use-items";
-import { ItemCategory, CATEGORY_COLORS, getCategories, saveCategories, DEFAULT_CATEGORIES } from "@/types/item";
+import { ItemCategory, CATEGORY_COLORS, CATEGORY_DOT_COLORS, getCategories, saveCategories, DEFAULT_CATEGORIES } from "@/types/item";
 import { AddItemForm } from "@/components/AddItemForm";
 import { ItemCard } from "@/components/ItemCard";
 import { GroupItemCard } from "@/components/GroupItemCard";
@@ -29,6 +29,7 @@ function App() {
   const {
     items,
     addItem,
+    updateItem,
     updateItemStatus,
     activeView,
     setActiveView,
@@ -45,6 +46,8 @@ function App() {
   const [statsFilter, setStatsFilter] = useState<StatsFilterType>(null);
   const [showCategoryOrder, setShowCategoryOrder] = useState(false);
   const [showConsumedModal, setShowConsumedModal] = useState(false);
+  const [editingItem, setEditingItem] = useState<(typeof items)[0] | null>(null);
+  const [editingBatches, setEditingBatches] = useState<(typeof items)[0][] | null>(null);
 
   // 自定义分类顺序
   const [categoryOrder, setCategoryOrder] = useState<ItemCategory[]>(() => getCategories());
@@ -182,9 +185,53 @@ function App() {
     updateItemStatus(id, "active");
   };
 
+  const handleToggleOpened = (id: string) => {
+    const item = items.find((i) => i.id === id);
+    if (!item) return;
+    const newOpenedDate = item.openedDate
+      ? null
+      : new Date().toISOString().split("T")[0];
+    updateItem(id, { openedDate: newOpenedDate });
+  };
+
   const showTrashActions = activeView === "trash";
   const showRepurposeActions = activeView === "repurpose";
   const showCardActions = activeView === "inventory" && !statsFilter;
+
+  const handleEdit = (item: (typeof items)[0], batches?: (typeof items)[0][]) => {
+    setEditingItem(item);
+    setEditingBatches(batches || null);
+  };
+
+  const handleEditSave = (id: string, updates: {
+    name: string;
+    category: ItemCategory;
+    productionDate: string;
+    shelfLifeMonths: number;
+    sealedExpiryDate: string;
+    openedExpiryMonths: number;
+    openedDate: string | null;
+    purchaseDate: string;
+    purchasePrice: number | null;
+    notes: string;
+  }) => {
+    updateItem(id, updates);
+  };
+
+  const handleBatchEditSave = (updates: {
+    name: string;
+    category: ItemCategory;
+    shelfLifeMonths: number;
+    openedExpiryMonths: number;
+    openedDate: string | null;
+    purchaseDate: string;
+    purchasePrice: number | null;
+    notes: string;
+  }, batchUpdates: { id: string; productionDate: string; sealedExpiryDate: string; openedDate: string | null }[]) => {
+    batchUpdates.forEach(({ id, productionDate, sealedExpiryDate, openedDate }) => {
+      updateItem(id, { ...updates, productionDate, sealedExpiryDate, openedDate });
+    });
+  };
 
   const handleStatsFilterClick = (type: StatsFilterType) => {
     if (type === "consumed") {
@@ -508,6 +555,8 @@ function App() {
                     onDiscard={handleDiscard}
                     onRepurpose={handleRepurpose}
                     onRestore={handleRestore}
+                    onEdit={handleEdit}
+                    onToggleOpened={handleToggleOpened}
                     getExpiryStatus={getExpiryStatus}
                     getExpiryDays={getExpiryDays}
                     getExpiryDate={getExpiryDate}
@@ -530,6 +579,8 @@ function App() {
                     onDiscard={handleDiscard}
                     onRepurpose={handleRepurpose}
                     onRestore={handleRestore}
+                    onEdit={handleEdit}
+                    onToggleOpened={handleToggleOpened}
                     expiryStatus={getExpiryStatus(item)}
                     expiryDays={getExpiryDays(item)}
                     expiryDate={getExpiryDate(item)}
@@ -555,6 +606,19 @@ function App() {
           onAdd={addItem}
           onClose={() => setShowAddForm(false)}
           categoryOrder={categoryOrder}
+        />
+      )}
+
+      {/* Edit item modal */}
+      {editingItem && (
+        <AddItemForm
+          onAdd={addItem}
+          onClose={() => { setEditingItem(null); setEditingBatches(null); }}
+          categoryOrder={categoryOrder}
+          initialData={editingItem}
+          onEdit={handleEditSave}
+          editBatches={editingBatches || undefined}
+          onBatchEdit={handleBatchEditSave}
         />
       )}
 

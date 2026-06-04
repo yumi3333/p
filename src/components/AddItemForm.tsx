@@ -1,6 +1,6 @@
 import React, { useState, useCallback } from "react";
-import { ItemCategory, CATEGORIES, CATEGORY_COLORS, EntryMode } from "@/types/item";
-import { XIcon, PlusIcon, DropletsIcon, LipstickIcon, UtensilsIcon, PillIcon, HomeIcon, PackageIcon, ClipboardIcon, SealedBoxIcon, OpenBoxIcon } from "@/components/icons";
+import { Item, ItemCategory, CATEGORIES, CATEGORY_COLORS, EntryMode } from "@/types/item";
+import { XIcon, PlusIcon, PencilIcon, DropletsIcon, LipstickIcon, UtensilsIcon, PillIcon, HomeIcon, PackageIcon, ClipboardIcon, SealedBoxIcon, OpenBoxIcon } from "@/components/icons";
 import { CuteDatePicker } from "@/components/CuteDatePicker";
 
 interface AddItemFormProps {
@@ -20,38 +20,78 @@ interface AddItemFormProps {
   }) => void;
   onClose: () => void;
   categoryOrder?: ItemCategory[];
+  /** 编辑模式：传入要编辑的物品 */
+  initialData?: Item;
+  onEdit?: (id: string, updates: {
+    name: string;
+    category: ItemCategory;
+    productionDate: string;
+    shelfLifeMonths: number;
+    sealedExpiryDate: string;
+    openedExpiryMonths: number;
+    openedDate: string | null;
+    purchaseDate: string;
+    purchasePrice: number | null;
+    notes: string;
+  }) => void;
+  /** 多批次编辑：传入该组所有批次 */
+  editBatches?: Item[];
+  onBatchEdit?: (updates: {
+    name: string;
+    category: ItemCategory;
+    shelfLifeMonths: number;
+    openedExpiryMonths: number;
+    openedDate: string | null;
+    purchaseDate: string;
+    purchasePrice: number | null;
+    notes: string;
+  }, batchUpdates: { id: string; productionDate: string; sealedExpiryDate: string; openedDate: string | null }[]) => void;
 }
 
 /** 方案2：单批次行数据（保质期从共用字段取，不重复录入） */
 interface BatchRow {
+  id?: string;
   productionDate: string;
   sealedExpiryDate: string;
   expiryDateAutoCalculated: boolean;
+  openedDate: string | null;
 }
 
-export function AddItemForm({ onAdd, onClose, categoryOrder }: AddItemFormProps) {
+export function AddItemForm({ onAdd, onClose, categoryOrder, initialData, onEdit, editBatches, onBatchEdit }: AddItemFormProps) {
+  const isEdit = !!initialData;
+  const isMultiBatchEdit = isEdit && !!editBatches && editBatches.length > 0;
+
   // ========== 通用状态 ==========
   const [entryMode, setEntryMode] = useState<EntryMode>("normal");
 
-  const [name, setName] = useState("");
-  const [category, setCategory] = useState<ItemCategory>("护肤品");
-  const [productionDate, setProductionDate] = useState("");
-  const [shelfLifeMonths, setShelfLifeMonths] = useState(0);
-  const [sealedExpiryDate, setSealedExpiryDate] = useState("");
+  const [name, setName] = useState(initialData?.name ?? "");
+  const [category, setCategory] = useState<ItemCategory>(initialData?.category ?? "护肤品");
+  const [productionDate, setProductionDate] = useState(initialData?.productionDate ?? "");
+  const [shelfLifeMonths, setShelfLifeMonths] = useState(initialData?.shelfLifeMonths ?? 0);
+  const [sealedExpiryDate, setSealedExpiryDate] = useState(initialData?.sealedExpiryDate ?? "");
   const [expiryDateAutoCalculated, setExpiryDateAutoCalculated] = useState(false);
-  const [openedExpiryMonths, setOpenedExpiryMonths] = useState(6);
-  const [openedDate, setOpenedDate] = useState("");
-  const [purchaseDate, setPurchaseDate] = useState("");
-  const [purchasePrice, setPurchasePrice] = useState("");
-  const [notes, setNotes] = useState("");
-  const [hasOpened, setHasOpened] = useState(false);
+  const [openedExpiryMonths, setOpenedExpiryMonths] = useState(initialData?.openedExpiryMonths ?? 6);
+  const [openedDate, setOpenedDate] = useState(initialData?.openedDate ?? "");
+  const [purchaseDate, setPurchaseDate] = useState(initialData?.purchaseDate ?? "");
+  const [purchasePrice, setPurchasePrice] = useState(initialData?.purchasePrice != null ? String(initialData.purchasePrice) : "");
+  const [notes, setNotes] = useState(initialData?.notes ?? "");
+  const [hasOpened, setHasOpened] = useState(!!(initialData?.openedDate));
 
   // ========== 方案2：批量批次 ==========
-  const [batchCount, setBatchCount] = useState(2);
-  const [batchRows, setBatchRows] = useState<BatchRow[]>([
-    { productionDate: "", sealedExpiryDate: "", expiryDateAutoCalculated: false },
-    { productionDate: "", sealedExpiryDate: "", expiryDateAutoCalculated: false },
-  ]);
+  const initialBatchRows: BatchRow[] = isMultiBatchEdit && editBatches
+    ? editBatches.map(b => ({
+        id: b.id,
+        productionDate: b.productionDate,
+        sealedExpiryDate: b.sealedExpiryDate,
+        expiryDateAutoCalculated: false,
+        openedDate: b.openedDate,
+      }))
+    : [
+        { productionDate: "", sealedExpiryDate: "", expiryDateAutoCalculated: false, openedDate: null },
+        { productionDate: "", sealedExpiryDate: "", expiryDateAutoCalculated: false, openedDate: null },
+      ];
+  const [batchCount, setBatchCount] = useState(initialBatchRows.length);
+  const [batchRows, setBatchRows] = useState<BatchRow[]>(initialBatchRows);
 
   // ========== 方案3：快速叠加 ==========
   const [quickBatchSize, setQuickBatchSize] = useState(1);
@@ -92,6 +132,7 @@ export function AddItemForm({ onAdd, onClose, categoryOrder }: AddItemFormProps)
           productionDate: "",
           sealedExpiryDate: "",
           expiryDateAutoCalculated: false,
+          openedDate: null,
         }));
         return [...prev, ...add];
       }
@@ -115,6 +156,66 @@ export function AddItemForm({ onAdd, onClose, categoryOrder }: AddItemFormProps)
         row.sealedExpiryDate = value as string;
         row.expiryDateAutoCalculated = false;
       }
+      next[index] = row;
+      return next;
+    });
+  };
+
+  const toggleBatchOpened = (index: number) => {
+    setBatchRows((prev) => {
+      const next = [...prev];
+      const row = { ...next[index] };
+      if (row.openedDate) {
+        row.openedDate = null;
+      } else {
+        row.openedDate = new Date().toISOString().split("T")[0];
+      }
+      next[index] = row;
+      return next;
+    });
+  };
+
+  // 判断所有批次是否完全相同
+  const allBatchesIdentical = isMultiBatchEdit && batchRows.length > 1 && batchRows.every(row =>
+    row.productionDate === batchRows[0].productionDate &&
+    row.sealedExpiryDate === batchRows[0].sealedExpiryDate &&
+    row.openedDate === batchRows[0].openedDate
+  );
+
+  const updateAllBatchRows = (field: keyof BatchRow, value: string | null) => {
+    setBatchRows((prev) => prev.map((row) => {
+      const next = { ...row };
+      if (field === "productionDate") {
+        next.productionDate = value as string;
+        if (next.productionDate && shelfLifeMonths > 0) {
+          const d = new Date(next.productionDate);
+          d.setMonth(d.getMonth() + shelfLifeMonths);
+          next.sealedExpiryDate = d.toISOString().split("T")[0];
+          next.expiryDateAutoCalculated = true;
+        }
+      } else if (field === "sealedExpiryDate") {
+        next.sealedExpiryDate = value as string;
+        next.expiryDateAutoCalculated = false;
+      } else if (field === "openedDate") {
+        next.openedDate = value as string | null;
+      }
+      return next;
+    }));
+  };
+
+  const toggleAllBatchesOpened = () => {
+    setBatchRows((prev) => {
+      const firstOpened = !!prev[0].openedDate;
+      const newDate = firstOpened ? null : new Date().toISOString().split("T")[0];
+      return prev.map((row) => ({ ...row, openedDate: newDate }));
+    });
+  };
+
+  const updateBatchOpenedDate = (index: number, date: string) => {
+    setBatchRows((prev) => {
+      const next = [...prev];
+      const row = { ...next[index] };
+      row.openedDate = date || null;
       next[index] = row;
       return next;
     });
@@ -272,7 +373,7 @@ export function AddItemForm({ onAdd, onClose, categoryOrder }: AddItemFormProps)
   );
 
   // ========== 渲染：方案1 普通入库 ==========
-  const renderNormalForm = () => (
+  const renderNormalForm = (isEditMode = false) => (
     <>
       {renderCommonFields()}
 
@@ -293,49 +394,129 @@ export function AddItemForm({ onAdd, onClose, categoryOrder }: AddItemFormProps)
         />
       </div>
 
-      {/* 生产日期 */}
-      <div>
-        <CuteDatePicker
-          value={productionDate}
-          onChange={handleProductionDateChange}
-          label="生产日期"
-          hint="物品包装上标注的生产日期"
-        />
-      </div>
+      {!isMultiBatchEdit && (
+        <>
+          {/* 生产日期 */}
+          <div>
+            <CuteDatePicker
+              value={productionDate}
+              onChange={handleProductionDateChange}
+              label="生产日期"
+              hint="物品包装上标注的生产日期"
+            />
+          </div>
 
-      {/* 保质时长 */}
-      <div>
-        <label className="block text-sm font-semibold text-slate-700 mb-1.5">保质时长（月数）</label>
-        <input
-          type="number" value={shelfLifeMonths}
-          onChange={(e) => handleShelfLifeChange(parseInt(e.target.value) || 0)}
-          min="0" max="360"
-          className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm text-slate-900 focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900 transition-colors"
-        />
-        <p className="mt-1 text-xs text-slate-400">
-          填写后系统将自动计算到期日
-          {productionDate && shelfLifeMonths > 0 && (
-            <span className="text-slate-500 ml-1">（{productionDate} + {shelfLifeMonths}个月）</span>
-          )}
-        </p>
-      </div>
+          {/* 保质时长 */}
+          <div>
+            <label className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-700 mb-1.5">
+              <SealedBoxIcon size={14} />
+              未开封保质期（月数）
+            </label>
+            <input
+              type="number" value={shelfLifeMonths}
+              onChange={(e) => handleShelfLifeChange(parseInt(e.target.value) || 0)}
+              min="0" max="360"
+              className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm text-slate-900 focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900 transition-colors"
+            />
+            <p className="mt-1 text-xs text-slate-400">
+              填写后系统将自动计算到期日
+            </p>
+          </div>
 
-      {/* 未开封保质期 */}
-      <div>
-        <label className="block text-sm font-semibold text-slate-700 mb-1.5">
-          <span className="inline-flex items-center gap-1">
-            <SealedBoxIcon size={14} />未开封过期日
-          </span>
-          {expiryDateAutoCalculated && (
-            <span className="ml-1.5 inline-flex items-center rounded-full bg-blue-100 px-2 py-0.5 text-xs font-normal text-blue-600">自动计算</span>
-          )}
-        </label>
-        <CuteDatePicker
-          value={sealedExpiryDate}
-          onChange={handleExpiryDateManualChange}
-          hint={expiryDateAutoCalculated ? "已根据生产日期和保质时长自动生成，你也可以手动修改" : "未开封状态下该物品的过期日期"}
-        />
-      </div>
+          {/* 未开封保质期 */}
+          <div>
+            <label className="block text-sm font-semibold text-slate-700 mb-1.5">
+              <span className="inline-flex items-center gap-1">
+                <SealedBoxIcon size={14} />未开封过期日
+              </span>
+              {expiryDateAutoCalculated && (
+                <span className="ml-1.5 inline-flex items-center rounded-full bg-blue-100 px-2 py-0.5 text-xs font-normal text-blue-600">自动计算</span>
+              )}
+            </label>
+            <CuteDatePicker
+              value={sealedExpiryDate}
+              onChange={handleExpiryDateManualChange}
+              hint={expiryDateAutoCalculated ? "已根据生产日期和保质时长自动生成，你也可以手动修改" : "未开封状态下该物品的过期日期"}
+            />
+          </div>
+        </>
+      )}
+
+      {isMultiBatchEdit && (
+        <>
+          {/* 保质时长（共用） */}
+          <div>
+            <label className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-700 mb-1.5">
+              <SealedBoxIcon size={14} />
+              未开封保质期（月数）
+            </label>
+            <input
+              type="number" value={shelfLifeMonths}
+              onChange={(e) => handleShelfLifeChange(parseInt(e.target.value) || 0)}
+              min="0" max="360"
+              className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm text-slate-900 focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900 transition-colors"
+            />
+            <p className="mt-1 text-xs text-slate-400">同商品保质期固定，各批次统一使用此值</p>
+          </div>
+
+          {/* 各批次明细 */}
+          <div>
+            <p className="text-xs font-semibold text-slate-500 mb-2">各批次明细</p>
+            <div className="space-y-2 max-h-64 overflow-y-auto">
+              {batchRows.map((row, idx) => (
+                <div key={idx} className="rounded-lg bg-white border border-slate-200 p-3 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-slate-900 text-white text-xs font-bold">
+                        {idx + 1}
+                      </span>
+                      <span className="text-xs text-slate-500">批次{idx + 1}</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => toggleBatchOpened(idx)}
+                      className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs font-medium transition-colors cursor-pointer ${
+                        row.openedDate
+                          ? "border-green-300 bg-green-50 text-green-700"
+                          : "border-slate-300 text-slate-500 hover:border-slate-400"
+                      }`}
+                    >
+                      <OpenBoxIcon size={12} />
+                      {row.openedDate ? "已开封" : "开封"}
+                    </button>
+                  </div>
+                  <div>
+                    <label className="block text-xs text-slate-500 mb-1">生产日期</label>
+                    <CuteDatePicker
+                      value={row.productionDate}
+                      onChange={(d) => updateBatchRow(idx, "productionDate", d)}
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs text-slate-500 mb-1">
+                      到期日（保质 {shelfLifeMonths || "?"} 个月）
+                    </label>
+                    <CuteDatePicker
+                      value={row.sealedExpiryDate}
+                      onChange={(d) => updateBatchRow(idx, "sealedExpiryDate", d)}
+                      hint="也可手动更改日期"
+                    />
+                  </div>
+                  {row.openedDate && (
+                    <div>
+                      <label className="block text-xs text-slate-500 mb-1">开封日期</label>
+                      <CuteDatePicker
+                        value={row.openedDate}
+                        onChange={(d) => updateBatchOpenedDate(idx, d)}
+                      />
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        </>
+      )}
 
       {/* 是否已开封 */}
       <div className="flex items-center gap-3">
@@ -351,10 +532,9 @@ export function AddItemForm({ onAdd, onClose, categoryOrder }: AddItemFormProps)
 
       {/* 开封保质期 */}
       <div>
-        <label className="block text-sm font-semibold text-slate-700 mb-1.5">
-          <span className="inline-flex items-center gap-1">
-            <OpenBoxIcon size={14} />开封保质期
-          </span>
+        <label className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-700 mb-1.5">
+          <OpenBoxIcon size={14} />
+          开封保质期（月数）
         </label>
         <input
           type="number" value={openedExpiryMonths}
@@ -387,9 +567,9 @@ export function AddItemForm({ onAdd, onClose, categoryOrder }: AddItemFormProps)
       {/* 提交 */}
       <button
         type="submit"
-        className="w-full rounded-xl bg-slate-900 py-3 text-sm font-bold text-white hover:bg-slate-800 transition-colors cursor-pointer"
+        className={`w-full rounded-xl py-3 text-sm font-bold text-white transition-colors cursor-pointer bg-slate-900 hover:bg-slate-800`}
       >
-        确认入库
+        {isEditMode ? "保存修改" : "确认入库"}
       </button>
     </>
   );
@@ -418,7 +598,10 @@ export function AddItemForm({ onAdd, onClose, categoryOrder }: AddItemFormProps)
 
       {/* 保质时长（共用） */}
       <div>
-        <label className="block text-sm font-semibold text-slate-700 mb-1.5">保质时长（月数）</label>
+        <label className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-700 mb-1.5">
+          <SealedBoxIcon size={14} />
+          未开封保质期（月数）
+        </label>
         <input
           type="number" value={shelfLifeMonths}
           onChange={(e) => handleShelfLifeChange(parseInt(e.target.value) || 0)}
@@ -441,8 +624,9 @@ export function AddItemForm({ onAdd, onClose, categoryOrder }: AddItemFormProps)
       </div>
 
       <div>
-        <label className="block text-sm font-semibold text-slate-700 mb-1.5">
-          <span className="inline-flex items-center gap-1"><OpenBoxIcon size={14} />开封保质期</span>
+        <label className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-700 mb-1.5">
+          <OpenBoxIcon size={14} />
+          开封保质期（月数）
         </label>
         <input
           type="number" value={openedExpiryMonths}
@@ -512,7 +696,7 @@ export function AddItemForm({ onAdd, onClose, categoryOrder }: AddItemFormProps)
                 <CuteDatePicker
                   value={row.sealedExpiryDate}
                   onChange={(d) => updateBatchRow(idx, "sealedExpiryDate", d)}
-                  hint={row.productionDate && shelfLifeMonths > 0 ? `= ${row.productionDate} + ${shelfLifeMonths}个月` : "也可手动填写到期日"}
+                  hint="也可手动更改日期"
                 />
               </div>
             </div>
@@ -564,7 +748,10 @@ export function AddItemForm({ onAdd, onClose, categoryOrder }: AddItemFormProps)
 
       {/* 保质时长 */}
       <div>
-        <label className="block text-sm font-semibold text-slate-700 mb-1.5">保质时长（月数）</label>
+        <label className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-700 mb-1.5">
+          <SealedBoxIcon size={14} />
+          未开封保质期（月数）
+        </label>
         <input
           type="number" value={shelfLifeMonths}
           onChange={(e) => handleShelfLifeChange(parseInt(e.target.value) || 0)}
@@ -604,8 +791,9 @@ export function AddItemForm({ onAdd, onClose, categoryOrder }: AddItemFormProps)
 
       {/* 开封保质期 */}
       <div>
-        <label className="block text-sm font-semibold text-slate-700 mb-1.5">
-          <span className="inline-flex items-center gap-1"><OpenBoxIcon size={14} />开封保质期</span>
+        <label className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-700 mb-1.5">
+          <OpenBoxIcon size={14} />
+          开封保质期（月数）
         </label>
         <input
           type="number" value={openedExpiryMonths}
@@ -659,9 +847,64 @@ export function AddItemForm({ onAdd, onClose, categoryOrder }: AddItemFormProps)
     </>
   );
 
+  // ========== 编辑提交 ==========
+  const handleEditSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!name.trim() || !initialData) return;
+
+    if (isMultiBatchEdit && onBatchEdit) {
+      const sharedUpdates = {
+        name: name.trim(),
+        category,
+        shelfLifeMonths: shelfLifeMonths || 0,
+        openedExpiryMonths: openedExpiryMonths || 0,
+        openedDate: hasOpened && openedDate ? openedDate : null,
+        purchaseDate: purchaseDate || new Date().toISOString().split("T")[0],
+        purchasePrice: purchasePrice ? parseFloat(purchasePrice) : null,
+        notes: notes.trim(),
+      };
+      const batchUpdates = batchRows.map(row => {
+        // 如果生产日期和保质期都有值，重新计算过期日
+        let finalSealedExpiry = row.sealedExpiryDate;
+        if (row.productionDate && shelfLifeMonths > 0) {
+          const d = new Date(row.productionDate);
+          d.setMonth(d.getMonth() + shelfLifeMonths);
+          finalSealedExpiry = d.toISOString().split("T")[0];
+        }
+        return {
+          id: row.id!,
+          productionDate: row.productionDate || "",
+          sealedExpiryDate: finalSealedExpiry || "",
+          openedDate: row.openedDate,
+        };
+      });
+      onBatchEdit(sharedUpdates, batchUpdates);
+      onClose();
+      return;
+    }
+
+    if (onEdit) {
+      const itemData = buildItemData(productionDate, shelfLifeMonths, sealedExpiryDate);
+      onEdit(initialData.id, {
+        name: itemData.name,
+        category: itemData.category,
+        productionDate: itemData.productionDate,
+        shelfLifeMonths: itemData.shelfLifeMonths,
+        sealedExpiryDate: itemData.sealedExpiryDate,
+        openedExpiryMonths: itemData.openedExpiryMonths,
+        openedDate: itemData.openedDate,
+        purchaseDate: itemData.purchaseDate,
+        purchasePrice: itemData.purchasePrice,
+        notes: itemData.notes,
+      });
+      onClose();
+    }
+  };
+
   // ========== 主渲染 ==========
   const handleFormSubmit = (e: React.FormEvent) => {
-    if (entryMode === "batch") handleBatchSubmit(e);
+    if (isEdit) handleEditSubmit(e);
+    else if (entryMode === "batch") handleBatchSubmit(e);
     else if (entryMode === "quick") handleQuickSubmit(e);
     else handleNormalSubmit(e);
   };
@@ -671,10 +914,10 @@ export function AddItemForm({ onAdd, onClose, categoryOrder }: AddItemFormProps)
       <div className="relative w-full max-w-lg rounded-2xl bg-white shadow-2xl max-h-[90vh] overflow-y-auto">
         <div className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-200 bg-white px-6 py-4 rounded-t-2xl">
           <div className="flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-900 text-white">
-              <PlusIcon size={18} />
+            <div className={`flex h-8 w-8 items-center justify-center rounded-lg bg-slate-900 text-white`}>
+              {isEdit ? <PencilIcon size={18} /> : <PlusIcon size={18} />}
             </div>
-            <h2 className="text-lg font-bold text-slate-900">入库登记</h2>
+            <h2 className="text-lg font-bold text-slate-900">{isEdit ? "编辑物品" : "入库登记"}</h2>
           </div>
           <button
             onClick={onClose}
@@ -685,16 +928,18 @@ export function AddItemForm({ onAdd, onClose, categoryOrder }: AddItemFormProps)
         </div>
 
         <form onSubmit={handleFormSubmit} className="p-6 space-y-5">
-          {/* 方案选择器 */}
-          {renderModeSelector()}
-
-          {/* 分隔线 */}
-          <div className="border-t border-slate-100" />
+          {/* 方案选择器（编辑模式隐藏） */}
+          {!isEdit && (
+            <>
+              {renderModeSelector()}
+              <div className="border-t border-slate-100" />
+            </>
+          )}
 
           {/* 根据方案渲染不同表单 */}
-          {entryMode === "normal" && renderNormalForm()}
-          {entryMode === "batch" && renderBatchForm()}
-          {entryMode === "quick" && renderQuickForm()}
+          {(isEdit || entryMode === "normal") && renderNormalForm(isEdit)}
+          {!isEdit && entryMode === "batch" && renderBatchForm()}
+          {!isEdit && entryMode === "quick" && renderQuickForm()}
         </form>
       </div>
     </div>

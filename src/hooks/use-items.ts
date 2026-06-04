@@ -43,6 +43,10 @@ export function useItems() {
     setItems((prev) => prev.map((item) => (item.id === id ? { ...item, status } : item)));
   }, []);
 
+  const updateItem = useCallback((id: string, updates: Partial<Omit<Item, "id" | "createdAt" | "status">>) => {
+    setItems((prev) => prev.map((item) => (item.id === id ? { ...item, ...updates } : item)));
+  }, []);
+
   const deleteItem = useCallback((id: string) => {
     setItems((prev) => prev.filter((item) => item.id !== id));
   }, []);
@@ -63,8 +67,15 @@ export function useItems() {
 
     if (item.openedDate) {
       const opened = new Date(item.openedDate);
-      targetDate = new Date(opened);
-      targetDate.setMonth(targetDate.getMonth() + item.openedExpiryMonths);
+      const openedExpiry = new Date(opened);
+      openedExpiry.setMonth(openedExpiry.getMonth() + item.openedExpiryMonths);
+
+      if (item.sealedExpiryDate) {
+        const sealed = new Date(item.sealedExpiryDate);
+        targetDate = openedExpiry < sealed ? openedExpiry : sealed;
+      } else {
+        targetDate = openedExpiry;
+      }
     } else if (item.sealedExpiryDate) {
       targetDate = new Date(item.sealedExpiryDate);
     }
@@ -84,8 +95,15 @@ export function useItems() {
 
     if (item.openedDate) {
       const opened = new Date(item.openedDate);
-      targetDate = new Date(opened);
-      targetDate.setMonth(targetDate.getMonth() + item.openedExpiryMonths);
+      const openedExpiry = new Date(opened);
+      openedExpiry.setMonth(openedExpiry.getMonth() + item.openedExpiryMonths);
+
+      if (item.sealedExpiryDate) {
+        const sealed = new Date(item.sealedExpiryDate);
+        targetDate = openedExpiry < sealed ? openedExpiry : sealed;
+      } else {
+        targetDate = openedExpiry;
+      }
     } else if (item.sealedExpiryDate) {
       targetDate = new Date(item.sealedExpiryDate);
     }
@@ -97,21 +115,30 @@ export function useItems() {
   }, []);
 
   const getExpiryDate = useCallback((item: Item): string | null => {
+    let targetDate: Date | null = null;
+
     if (item.openedDate) {
       const opened = new Date(item.openedDate);
-      const expiry = new Date(opened);
-      expiry.setMonth(expiry.getMonth() + item.openedExpiryMonths);
-      return formatDate(expiry);
+      const openedExpiry = new Date(opened);
+      openedExpiry.setMonth(openedExpiry.getMonth() + item.openedExpiryMonths);
+
+      if (item.sealedExpiryDate) {
+        const sealed = new Date(item.sealedExpiryDate);
+        targetDate = openedExpiry < sealed ? openedExpiry : sealed;
+      } else {
+        targetDate = openedExpiry;
+      }
+    } else if (item.sealedExpiryDate) {
+      targetDate = new Date(item.sealedExpiryDate);
     }
-    if (item.sealedExpiryDate) {
-      return formatDate(item.sealedExpiryDate);
-    }
-    return null;
+
+    return targetDate ? formatDate(targetDate) : null;
   }, []);
 
   return {
     items,
     addItem,
+    updateItem,
     updateItemStatus,
     deleteItem,
     activeView,
