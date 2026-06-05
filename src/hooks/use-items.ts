@@ -69,24 +69,29 @@ export function useItems() {
 
   // 初始化加载
   useEffect(() => {
-    if (isSupabaseAvailable && supabase) {
-      setLoading(true);
-      supabase
-        .from("items")
-        .select("*")
-        .order("created_at", { ascending: false })
-        .then(({ data, error }) => {
+    async function loadItems() {
+      if (isSupabaseAvailable && supabase) {
+        const { data: userData } = await supabase.auth.getUser();
+        if (userData.user) {
+          setLoading(true);
+          const { data, error } = await supabase
+            .from("items")
+            .select("*")
+            .order("created_at", { ascending: false });
           if (error) {
             console.error("加载物品失败:", error.message);
           } else if (data) {
             setItems((data as ItemRow[]).map(rowToItem));
           }
           setLoading(false);
-        });
-    } else {
+          return;
+        }
+      }
+      // 未登录或无 Supabase → 本地存储
       setItems(loadFromLocal());
       setLoading(false);
     }
+    loadItems();
   }, []);
 
   const addItem = useCallback(
@@ -96,10 +101,16 @@ export function useItems() {
       const now = new Date().toISOString();
       const newId = generateId();
 
+      // 检查是否已登录
+      let userId: string | undefined;
       if (isSupabaseAvailable && supabase) {
+        userId = (await supabase.auth.getUser()).data.user?.id;
+      }
+
+      if (userId) {
         const newRow = {
           ...itemToRow({ ...item, status: "active" } as Item),
-          user_id: (await supabase.auth.getUser()).data.user?.id,
+          user_id: userId,
         };
         const { data, error } = await supabase
           .from("items")
@@ -138,7 +149,12 @@ export function useItems() {
 
   const updateItemStatus = useCallback(
     async (id: string, status: ItemStatus) => {
+      // 检查是否已登录
+      let userId: string | undefined;
       if (isSupabaseAvailable && supabase) {
+        userId = (await supabase.auth.getUser()).data.user?.id;
+      }
+      if (userId) {
         const { error } = await supabase.from("items").update({ status }).eq("id", id);
         if (error) { console.error("更新状态失败:", error.message); return; }
         setItems((prev) => prev.map((i) => (i.id === id ? { ...i, status } : i)));
@@ -155,7 +171,12 @@ export function useItems() {
 
   const updateItem = useCallback(
     async (id: string, updates: Partial<Omit<Item, "id" | "createdAt" | "status">>) => {
+      // 检查是否已登录
+      let userId: string | undefined;
       if (isSupabaseAvailable && supabase) {
+        userId = (await supabase.auth.getUser()).data.user?.id;
+      }
+      if (userId) {
         const dbUpdates: Record<string, unknown> = {};
         if (updates.name !== undefined) dbUpdates.name = updates.name;
         if (updates.category !== undefined) dbUpdates.category = updates.category;
@@ -185,7 +206,12 @@ export function useItems() {
 
   const deleteItem = useCallback(
     async (id: string) => {
+      // 检查是否已登录
+      let userId: string | undefined;
       if (isSupabaseAvailable && supabase) {
+        userId = (await supabase.auth.getUser()).data.user?.id;
+      }
+      if (userId) {
         const { error } = await supabase.from("items").delete().eq("id", id);
         if (error) { console.error("删除失败:", error.message); return; }
         setItems((prev) => prev.filter((i) => i.id !== id));
