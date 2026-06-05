@@ -33,7 +33,8 @@ export function LoginPage() {
           setError(result.error);
         } else {
           setSuccess("注册成功！正在登录...");
-          // 注册成功后自动登录（AuthContext 已处理 session）
+          // 注册成功后手动登录
+          await signIn(username.trim(), password);
         }
       } else {
         const result = await signIn(username.trim(), password);
