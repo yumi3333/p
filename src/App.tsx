@@ -758,7 +758,24 @@ function AppContent() {
 
 export default App;
 
-// App 入口：暂时跳过认证（等 Supabase 配好后再恢复）
+// App 入口：Supabase 认证守卫
 function App() {
+  const { user, loading } = useAuth();
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-slate-50">
+        <div className="flex flex-col items-center gap-3">
+          <div className="h-8 w-8 animate-spin rounded-full border-3 border-slate-300 border-t-slate-900" />
+          <p className="text-sm text-slate-500">加载中...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return <LoginPage />;
+  }
+
   return <AppContent />;
 }
