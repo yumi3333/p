@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from "react";
 import { useItems } from "@/hooks/use-items";
 import { useAuth } from "@/contexts/AuthContext";
+import { LoginPage } from "@/components/LoginPage";
 import type { ItemCategory } from "@/types/item";
 import { CATEGORY_COLORS, getCategories, saveCategories, DEFAULT_CATEGORIES } from "@/types/item";
 import { AddItemForm } from "@/components/AddItemForm";
@@ -757,9 +758,15 @@ function AppContent() {
 
 export default App;
 
-// App 入口：暂时跳过登录
+// App 入口：Supabase 认证守卫，支持跳过登录
 function App() {
-  const { loading } = useAuth();
+  const { user, loading } = useAuth();
+  const [skipLogin, setSkipLogin] = useState(() => localStorage.getItem("skipLogin") === "true");
+
+  const handleSkipLogin = () => {
+    localStorage.setItem("skipLogin", "true");
+    setSkipLogin(true);
+  };
 
   if (loading) {
     return (
@@ -772,6 +779,9 @@ function App() {
     );
   }
 
-  // 暂时跳过登录页面，直接进入主界面
+  if (!user && !skipLogin) {
+    return <LoginPage onSkipLogin={handleSkipLogin} />;
+  }
+
   return <AppContent />;
 }

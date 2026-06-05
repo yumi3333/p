@@ -2,7 +2,11 @@ import React, { useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { PackageIcon, ShieldCheckIcon } from "./icons";
 
-export function LoginPage() {
+interface LoginPageProps {
+  onSkipLogin?: () => void;
+}
+
+export function LoginPage({ onSkipLogin }: LoginPageProps) {
   const { signIn, signUp } = useAuth();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -133,6 +137,17 @@ export function LoginPage() {
               {isRegister ? "已有账户？去登录" : "没有账户？去注册"}
             </button>
           </div>
+
+          {onSkipLogin && (
+            <div className="mt-3 pt-3 border-t border-slate-100 text-center">
+              <button
+                onClick={onSkipLogin}
+                className="text-xs text-slate-400 hover:text-slate-600 transition-colors cursor-pointer"
+              >
+                跳过登录，直接使用
+              </button>
+            </div>
+          )}
         </div>
 
         {/* 底部信息 */}
