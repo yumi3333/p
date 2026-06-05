@@ -1,4 +1,4 @@
-import { Item, ItemCategory, TipEntry } from "@/types/item";
+import type { Item, ItemCategory, TipEntry } from "@/types/item";
 
 // 小贴士知识库
 const tipDatabase: TipEntry[] = [
@@ -266,4 +266,86 @@ export function getCategoryTip(category: ItemCategory): string | null {
     (entry) => entry.category === category && entry.keywords.length === 0
   );
   return tip?.tip || null;
+}
+
+// ===== 过期物品再利用建议知识库 =====
+const repurposeTipDatabase: TipEntry[] = [
+  // ===== 护肤品再利用 =====
+  { keywords: ["精华", "精华液", "精华露", "安瓶"], category: "护肤品", tip: "精华液可混合身体乳涂抹手脚，做手膜脚膜；也可加入泡澡水中滋润全身肌肤。" },
+  { keywords: ["面霜", "乳液", "乳霜", "保湿霜", "晚霜", "日霜"], category: "护肤品", tip: "面霜/乳液可用来擦拭皮鞋、皮包、皮沙发，滋润皮革防干裂，效果不输专业皮具护理油。" },
+  { keywords: ["防晒", "防晒霜", "防晒乳", "防晒喷雾"], category: "护肤品", tip: "防晒霜可用来擦拭银饰使其恢复光泽；也可涂抹在车窗内侧防雾。" },
+  { keywords: ["眼霜", "眼精华"], category: "护肤品", tip: "眼霜质地温和，可涂抹指甲周围的倒刺和死皮做指缘护理；也可涂抹唇周细纹区域。" },
+  { keywords: ["面膜", "面贴膜", "泥膜"], category: "护肤品", tip: "片状面膜/泥膜的剩余精华可涂抹手肘、膝盖、脚后跟等容易干燥粗糙的部位。" },
+  { keywords: ["爽肤水", "化妆水", "柔肤水", "收敛水", "精华水"], category: "护肤品", tip: "含酒精的爽肤水可用来清洁手机屏幕、眼镜、键盘；无酒精的可喷在头发上防静电。" },
+  { keywords: ["洁面", "洗面奶", "洁面乳", "洁面泡沫", "卸妆"], category: "护肤品", tip: "洗面奶可当作洗手液使用；也可用来清洗粉扑、化妆刷等化妆工具。" },
+  { keywords: ["唇膏", "润唇膏", "唇膜"], category: "护肤品", tip: "润唇膏可用来润滑卡住的拉链；涂抹在鞋后跟防磨脚；还可擦拭相框等小物件增亮。" },
+  { keywords: ["精油", "护肤油", "面部精油"], category: "护肤品", tip: "精油可滴入加湿器或香薰炉做空间香氛；拖地时加入水中可除异味；也可混合小苏打清洁厨房。" },
+  { keywords: ["身体乳", "护手霜", "润肤露"], category: "护肤品", tip: "身体乳/护手霜和面霜同理，可用来擦拭皮具、皮鞋，是天然的皮革护理产品。" },
+
+  // ===== 化妆品再利用 =====
+  { keywords: ["粉底", "粉底液", "气垫", "BB霜", "CC霜", "遮瑕"], category: "化妆品", tip: "粉底液可用来遮盖腿部或手臂上的小瑕疵和疤痕；也可混合身体乳调成身体素颜霜。" },
+  { keywords: ["口红", "唇釉", "唇彩", "唇泥"], category: "化妆品", tip: "口红混合凡士林可做成膏状腮红或眼影；用纸巾吸色后可当临时染料或手工颜料。" },
+  { keywords: ["眼影", "腮红", "修容", "高光", "散粉", "蜜粉", "粉饼"], category: "化妆品", tip: "眼影/腮红粉末可混合透明指甲油DIY专属颜色；散粉可用来做头发干洗粉吸油。" },
+  { keywords: ["眉笔", "眉粉", "眼线", "睫毛膏"], category: "化妆品", tip: "眉笔可当作素描/速写工具练习绘画；眼线笔可在临时场合用作记号笔。" },
+  { keywords: ["指甲油", "甲油", "美甲"], category: "化妆品", tip: "指甲油可在螺丝上涂抹防锈；可用来标记物品；透明指甲油可当临时胶水封边。" },
+  { keywords: ["香水", "淡香水", "古龙水"], category: "化妆品", tip: "香水可喷窗帘、衣柜、车内做空间香氛；用挥发棒或棉片做室内扩香；也可喷在信纸或贺卡上。" },
+
+  // ===== 日用品再利用 =====
+  { keywords: ["洗发水", "护发素", "沐浴露", "洗手液"], category: "日用品", tip: "洗发水/沐浴露可用来清洗毛衣（配方温和不伤纤维）；拖地时加入可除异味；也可清洁梳子。" },
+  { keywords: ["洗衣液", "柔顺剂", "消毒液", "漂白水"], category: "日用品", tip: "洗衣液可用来清洗抹布、拖把、地毯等；稀释后装喷瓶可当多功能清洁液使用。" },
+  { keywords: ["电池", "充电电池"], category: "日用品", tip: "即将过期但仍有电的电池可用于遥控器、闹钟、无线鼠标等低功耗设备，仍可用很久。" },
+  { keywords: ["纸巾", "湿巾", "湿纸巾"], category: "日用品", tip: "略干的湿巾可用来擦鞋、擦桌面、擦窗台；即将过期的纸巾可用于厨房吸油或宠物清洁。" },
+  { keywords: ["牙膏", "牙刷"], category: "日用品", tip: "牙膏可用来清洁银饰恢复光泽；擦拭水龙头去水垢；涂抹茶渍杯壁清洁；填补墙面小钉孔。" },
+  { keywords: ["蜡烛", "香薰", "精油蜡烛"], category: "日用品", tip: "蜡烛头可收集融化后重新浇铸做新蜡烛；蜡烛蜡可涂抹抽屉轨道做润滑；碎蜡可做手工封蜡。" },
+
+  // ===== 食物再利用 =====
+  { keywords: ["茶叶", "绿茶", "红茶", "乌龙茶", "花茶", "普洱茶"], category: "食物", tip: "过期茶叶晒干可做除味包放冰箱或鞋柜；泡水浇花做肥料；煮水泡脚除臭。" },
+  { keywords: ["咖啡", "咖啡豆", "咖啡粉", "速溶咖啡"], category: "食物", tip: "咖啡渣晾干可做冰箱除味剂；混合沐浴露做身体磨砂；撒在花盆土面做肥料驱虫。" },
+  { keywords: ["米", "面粉", "面条", "杂粮", "五谷"], category: "食物", tip: "过期面粉可用来清洁油污灶台；加水和盐揉成面团可做儿童橡皮泥（食用色素染色）。" },
+  { keywords: ["牛奶", "酸奶", "奶粉"], category: "食物", tip: "过期牛奶稀释后可浇花施肥；用抹布蘸取擦拭皮鞋、皮沙发有护理效果。" },
+  { keywords: ["蜂蜜", "果酱"], category: "食物", tip: "过期蜂蜜混合酸奶或蛋清可做天然面膜；涂在唇部做唇膜；结晶蜂蜜隔水加热可恢复液态。" },
+
+  // ===== 药品再利用（提醒） =====
+  { keywords: [], category: "药品", tip: "⚠️ 过期药品不建议二次利用，请送至附近药店的过期药品回收箱，避免污染环境。" },
+  { keywords: ["感冒药", "退烧药", "消炎药"], category: "药品", tip: "⚠️ 过期药品已失去药效且可能产生有害物质，请勿使用或二次利用，送药店回收。" },
+  { keywords: ["维生素", "钙片", "保健品"], category: "药品", tip: "⚠️ 过期的维生素/保健品营养成分已降解，外用也无实际效果，请送药店回收。" },
+  { keywords: ["创可贴", "纱布", "棉签"], category: "药品", tip: "⚠️ 过期外用医疗用品可能已滋生细菌，不建议用于伤口，清洁用途也需谨慎。" },
+  { keywords: ["眼药水", "滴眼液"], category: "药品", tip: "⚠️ 过期眼药水细菌污染风险极高，立即丢弃不可二次利用。" },
+  { keywords: ["中药", "冲剂", "颗粒", "膏方"], category: "药品", tip: "⚠️ 过期中药可能发霉变质，不建议服用或外用，请按垃圾分类处理。" },
+
+  // ===== 通用再利用建议 =====
+  { keywords: [], category: "护肤品", tip: "护肤品过期后虽不宜上脸，但用于身体或物品护理往往仍有不错效果。" },
+  { keywords: [], category: "化妆品", tip: "化妆品过期后不建议继续上妆，但可发挥创意用作手工材料或调配新玩法。" },
+  { keywords: [], category: "食物", tip: "食物过期后请先判断是否变质（异味/发霉/变色），已变质的不可再利用。" },
+  { keywords: [], category: "日用品", tip: "日用品过期后功能可能减弱但不一定失效，可在低要求场景下继续使用。" },
+];
+
+/**
+ * 获取过期物品的再利用建议
+ * 优先级：名称关键词匹配 > 类别通用建议 > null
+ */
+export function getRepurposeTip(item: Item): string | null {
+  const name = item.name.toLowerCase();
+  const category = item.category;
+
+  const exactMatches = repurposeTipDatabase.filter(
+    (entry) =>
+      (entry.category === category || entry.category === "all") &&
+      entry.keywords.length > 0 &&
+      entry.keywords.some((kw) => name.includes(kw.toLowerCase()))
+  );
+
+  if (exactMatches.length > 0) {
+    return exactMatches.sort(
+      (a, b) =>
+        Math.max(...b.keywords.map((k) => k.length)) -
+        Math.max(...a.keywords.map((k) => k.length))
+    )[0].tip;
+  }
+
+  const categoryTip = repurposeTipDatabase.find(
+    (entry) => entry.category === category && entry.keywords.length === 0
+  );
+
+  return categoryTip?.tip || null;
 }

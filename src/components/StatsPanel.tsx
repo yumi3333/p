@@ -1,5 +1,5 @@
 import React from "react";
-import { Item } from "@/types/item";
+import type { Item } from "@/types/item";
 import { AlertTriangleIcon, ClockIcon, CheckCircleIcon, ShoppingBagIcon } from "@/components/icons";
 
 export type StatsFilterType = "total" | "warning" | "expired" | "consumed" | null;

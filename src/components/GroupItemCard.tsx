@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from "react";
-import { Item, CATEGORY_COLORS } from "@/types/item";
-import { getItemTip } from "@/utils/tips";
+import type { Item } from "@/types/item";
+import { CATEGORY_COLORS } from "@/types/item";
+import { getItemTip, getRepurposeTip } from "@/utils/tips";
 import { formatDate } from "@/lib/utils";
 import {
   CheckCircleIcon, TrashIcon, WrenchIcon, ClockIcon, CalendarIcon,
@@ -69,6 +70,7 @@ export function GroupItemCard({
   const expiredCount = allItems.filter(i => getExpiryStatus(i) === "expired").length;
 
   const tip = useMemo(() => getItemTip(primary), [primary]);
+  const repurposeTip = useMemo(() => getRepurposeTip(primary), [primary]);
 
   // 找出所有批次中过期日最紧急的一个（包含全部状态）
   const urgentItem = allItems.length > 0
@@ -455,12 +457,22 @@ export function GroupItemCard({
             <p className="text-xs text-slate-400 text-center py-2">暂无批次</p>
           )}
 
-          {/* 智能小贴士 */}
-          {tip && (
+          {/* 智能小贴士 — 仅库存中物品 */}
+          {tip && primary.status === "active" && (
             <div className="rounded-lg bg-amber-50 border border-amber-200 p-3 mt-2">
               <div className="flex items-start gap-2">
                 <LightbulbIcon size={14} className="text-amber-500 mt-0.5 flex-shrink-0" />
                 <p className="text-xs leading-relaxed text-amber-800">{tip}</p>
+              </div>
+            </div>
+          )}
+
+          {/* 再利用建议 — 仅改造间物品 */}
+          {repurposeTip && primary.status === "repurposed" && (
+            <div className="rounded-lg bg-violet-50 border border-violet-200 p-3 mt-2">
+              <div className="flex items-start gap-2">
+                <LightbulbIcon size={14} className="text-violet-500 mt-0.5 flex-shrink-0" />
+                <p className="text-xs leading-relaxed text-violet-800">{repurposeTip}</p>
               </div>
             </div>
           )}

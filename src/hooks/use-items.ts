@@ -1,7 +1,8 @@
 import { useState, useEffect, useCallback, useRef } from "react";
-import { Item, ItemStatus } from "@/types/item";
+import type { Item, ItemStatus } from "@/types/item";
 import { formatDate } from "@/lib/utils";
-import { supabase, isSupabaseAvailable, ItemRow } from "@/lib/supabase";
+import { supabase, isSupabaseAvailable } from "@/lib/supabase";
+import type { ItemRow } from "@/lib/supabase";
 
 const STORAGE_KEY = "jia-dang-items";
 

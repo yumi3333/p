@@ -1,5 +1,6 @@
 import React, { useState, useCallback } from "react";
-import { Item, ItemCategory, CATEGORIES, CATEGORY_COLORS, EntryMode } from "@/types/item";
+import type { Item, ItemCategory, EntryMode } from "@/types/item";
+import { CATEGORIES, CATEGORY_COLORS } from "@/types/item";
 import { XIcon, PlusIcon, PencilIcon, DropletsIcon, LipstickIcon, UtensilsIcon, PillIcon, HomeIcon, PackageIcon, ClipboardIcon, SealedBoxIcon, OpenBoxIcon } from "@/components/icons";
 import { CuteDatePicker } from "@/components/CuteDatePicker";
 

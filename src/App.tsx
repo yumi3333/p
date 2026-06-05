@@ -2,11 +2,13 @@ import React, { useState, useMemo } from "react";
 import { useItems } from "@/hooks/use-items";
 import { useAuth } from "@/contexts/AuthContext";
 import { LoginPage } from "@/components/LoginPage";
-import { ItemCategory, CATEGORY_COLORS, CATEGORY_DOT_COLORS, getCategories, saveCategories, DEFAULT_CATEGORIES } from "@/types/item";
+import type { ItemCategory } from "@/types/item";
+import { CATEGORY_COLORS, CATEGORY_DOT_COLORS, getCategories, saveCategories, DEFAULT_CATEGORIES } from "@/types/item";
 import { AddItemForm } from "@/components/AddItemForm";
 import { ItemCard } from "@/components/ItemCard";
 import { GroupItemCard } from "@/components/GroupItemCard";
-import { StatsPanel, StatsFilterType } from "@/components/StatsPanel";
+import { StatsPanel } from "@/components/StatsPanel";
+import type { StatsFilterType } from "@/components/StatsPanel";
 import {
   PackageIcon,
   PlusIcon,
@@ -85,7 +87,8 @@ function AppContent() {
   const [showAddForm, setShowAddForm] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [categoryFilter, setCategoryFilter] = useState<ItemCategory | "all">("all");
-  const [sortBy, setSortBy] = useState<"expiry" | "name" | "date" | "price">("expiry");
+  const [sortBy, setSortBy] = useState<"expiry" | "name" | "date">("expiry");
+  const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc");
   const [statsFilter, setStatsFilter] = useState<StatsFilterType>(null);
   const [showCategoryOrder, setShowCategoryOrder] = useState(false);
   const [showConsumedModal, setShowConsumedModal] = useState(false);
@@ -173,23 +176,26 @@ function AppContent() {
       return true;
     })
     .sort((a, b) => {
+      let result = 0;
       switch (sortBy) {
         case "name":
-          return a.name.localeCompare(b.name, "zh");
+          result = a.name.localeCompare(b.name, "zh");
+          break;
         case "date":
-          return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
-        case "price":
-          return (b.purchasePrice || 0) - (a.purchasePrice || 0);
+          result = new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+          break;
         case "expiry":
         default: {
           const daysA = getExpiryDays(a);
           const daysB = getExpiryDays(b);
-          if (daysA === null && daysB === null) return 0;
-          if (daysA === null) return 1;
-          if (daysB === null) return -1;
-          return daysA - daysB;
+          if (daysA === null && daysB === null) result = 0;
+          else if (daysA === null) result = 1;
+          else if (daysB === null) result = -1;
+          else result = daysA - daysB;
+          break;
         }
       }
+      return sortOrder === "asc" ? result : -result;
     });
 
   const getViewTitle = () => {
@@ -535,7 +541,6 @@ function AppContent() {
                 { key: "expiry", label: "按过期时间" },
                 { key: "name", label: "按名称" },
                 { key: "date", label: "按入库时间" },
-                { key: "price", label: "按价格" },
               ].map((option) => (
                 <button
                   key={option.key}
@@ -549,6 +554,13 @@ function AppContent() {
                   {option.label}
                 </button>
               ))}
+              <button
+                onClick={() => setSortOrder(sortOrder === "asc" ? "desc" : "asc")}
+                className="rounded-lg px-2 py-1 text-xs font-medium text-slate-500 hover:bg-slate-100 transition-colors cursor-pointer"
+                title={sortOrder === "asc" ? "升序" : "降序"}
+              >
+                {sortOrder === "asc" ? "升序" : "降序"}
+              </button>
             </div>
           )}
         </div>

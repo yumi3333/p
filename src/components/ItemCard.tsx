@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from "react";
-import { Item, CATEGORY_COLORS, CATEGORY_DOT_COLORS } from "@/types/item";
-import { getItemTip } from "@/utils/tips";
+import type { Item } from "@/types/item";
+import { CATEGORY_COLORS, CATEGORY_DOT_COLORS } from "@/types/item";
+import { getItemTip, getRepurposeTip } from "@/utils/tips";
 import { formatDate } from "@/lib/utils";
 import { CheckCircleIcon, TrashIcon, WrenchIcon, ClockIcon, CalendarIcon, AlertTriangleIcon, UndoIcon, ShoppingBagIcon, ChevronDownIcon, LightbulbIcon, DropletsIcon, LipstickIcon, UtensilsIcon, PillIcon, HomeIcon, PackageIcon, SealedBoxIcon, OpenBoxIcon, PencilIcon } from "@/components/icons";
 import {
@@ -46,8 +47,9 @@ export function ItemCard({
   const [expanded, setExpanded] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
 
-  // 获取该物品的智能小贴士
+  // 获取该物品的智能小贴士 & 再利用建议
   const tip = useMemo(() => getItemTip(item), [item]);
+  const repurposeTip = useMemo(() => getRepurposeTip(item), [item]);
 
   const getStatusBadge = () => {
     switch (expiryStatus) {
@@ -309,6 +311,16 @@ export function ItemCard({
               <div className="flex items-start gap-2">
                 <LightbulbIcon size={14} className="text-amber-500 mt-0.5 flex-shrink-0" />
                 <p className="text-xs leading-relaxed text-amber-800">{tip}</p>
+              </div>
+            </div>
+          )}
+
+          {/* 再利用建议（仅改造间） */}
+          {repurposeTip && isInRepurpose && (
+            <div className="rounded-lg bg-violet-50 border border-violet-200 p-3 mt-2">
+              <div className="flex items-start gap-2">
+                <LightbulbIcon size={14} className="text-violet-500 mt-0.5 flex-shrink-0" />
+                <p className="text-xs leading-relaxed text-violet-800">{repurposeTip}</p>
               </div>
             </div>
           )}
