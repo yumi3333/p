@@ -34,7 +34,11 @@ export function LoginPage() {
         } else {
           setSuccess("注册成功！正在登录...");
           // 注册成功后手动登录
-          await signIn(username.trim(), password);
+          const loginResult = await signIn(username.trim(), password);
+          if (loginResult.error) {
+            setSuccess("");
+            setError(loginResult.error);
+          }
         }
       } else {
         const result = await signIn(username.trim(), password);

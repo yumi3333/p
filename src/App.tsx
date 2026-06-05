@@ -1,9 +1,8 @@
 import React, { useState, useMemo } from "react";
 import { useItems } from "@/hooks/use-items";
 import { useAuth } from "@/contexts/AuthContext";
-import { LoginPage } from "@/components/LoginPage";
 import type { ItemCategory } from "@/types/item";
-import { CATEGORY_COLORS, CATEGORY_DOT_COLORS, getCategories, saveCategories, DEFAULT_CATEGORIES } from "@/types/item";
+import { CATEGORY_COLORS, getCategories, saveCategories, DEFAULT_CATEGORIES } from "@/types/item";
 import { AddItemForm } from "@/components/AddItemForm";
 import { ItemCard } from "@/components/ItemCard";
 import { GroupItemCard } from "@/components/GroupItemCard";
@@ -758,9 +757,9 @@ function AppContent() {
 
 export default App;
 
-// App 入口：Supabase 认证守卫
+// App 入口：暂时跳过登录
 function App() {
-  const { user, loading } = useAuth();
+  const { loading } = useAuth();
 
   if (loading) {
     return (
@@ -773,9 +772,6 @@ function App() {
     );
   }
 
-  if (!user) {
-    return <LoginPage />;
-  }
-
+  // 暂时跳过登录页面，直接进入主界面
   return <AppContent />;
 }
