@@ -122,7 +122,23 @@ export function AddItemForm({ onAdd, onClose, categoryOrder, initialData, onEdit
 
   const handleShelfLifeChange = (months: number) => {
     setShelfLifeMonths(months);
-    autoCalculateExpiry(productionDate, months);
+    if (!isMultiBatchEdit) {
+      autoCalculateExpiry(productionDate, months);
+    } else {
+      // 同步更新所有 batchRows 的 sealedExpiryDate
+      setBatchRows((prev) =>
+        prev.map((row) => {
+          if (!row.productionDate || months <= 0) return row;
+          const d = new Date(row.productionDate);
+          d.setMonth(d.getMonth() + months);
+          return {
+            ...row,
+            sealedExpiryDate: d.toISOString().split("T")[0],
+            expiryDateAutoCalculated: true,
+          };
+        })
+      );
+    }
   };
 
   const handleExpiryDateManualChange = (date: string) => {
