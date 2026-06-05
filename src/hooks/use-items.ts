@@ -143,12 +143,14 @@ export function useItems() {
         if (error) { console.error("更新状态失败:", error.message); return; }
         setItems((prev) => prev.map((i) => (i.id === id ? { ...i, status } : i)));
       } else {
-        const updated = items.map((i) => (i.id === id ? { ...i, status } : i));
-        setItems(updated);
-        saveToLocal(updated);
+        setItems((prev) => {
+          const updated = prev.map((i) => (i.id === id ? { ...i, status } : i));
+          saveToLocal(updated);
+          return updated;
+        });
       }
     },
-    [items]
+    []
   );
 
   const updateItem = useCallback(
@@ -171,12 +173,14 @@ export function useItems() {
         if (error) { console.error("更新失败:", error.message); return; }
         setItems((prev) => prev.map((i) => (i.id === id ? { ...i, ...updates } : i)));
       } else {
-        const updated = items.map((i) => (i.id === id ? { ...i, ...updates } : i));
-        setItems(updated);
-        saveToLocal(updated);
+        setItems((prev) => {
+          const updated = prev.map((i) => (i.id === id ? { ...i, ...updates } : i));
+          saveToLocal(updated);
+          return updated;
+        });
       }
     },
-    [items]
+    []
   );
 
   const deleteItem = useCallback(
