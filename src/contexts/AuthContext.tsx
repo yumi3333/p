@@ -79,12 +79,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       email = `${usernameOrEmail}@propintel.local`;
     }
 
-    const { error } = await supabase.auth.signUp({ email, password });
+    const { data, error } = await supabase.auth.signUp({ email, password });
     if (error) {
       if (error.message.includes("already registered")) {
         return { error: "该用户已存在，请直接登录" };
       }
       return { error: error.message };
+    }
+    // 如果注册后直接返回了 session（邮箱确认关闭时），自动登录
+    if (data.session) {
+      setSession(data.session);
+      setUser(data.session.user);
     }
     return {};
   }, []);

@@ -27,14 +27,13 @@ export function LoginPage() {
 
     setLoading(true);
     try {
-      if (isRegister) {
+        if (isRegister) {
         const result = await signUp(username.trim(), password);
         if (result.error) {
           setError(result.error);
         } else {
-          setSuccess("注册成功！请登录");
-          setIsRegister(false);
-          setPassword("");
+          setSuccess("注册成功！正在登录...");
+          // 注册成功后自动登录（AuthContext 已处理 session）
         }
       } else {
         const result = await signIn(username.trim(), password);
