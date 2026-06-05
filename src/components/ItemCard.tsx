@@ -423,7 +423,7 @@ export function ItemCard({
         <AlertDialogHeader>
           <AlertDialogTitle>确认删除</AlertDialogTitle>
           <AlertDialogDescription>
-            确定要将「{item.name}」彻底删除吗？删除后将无法恢复。
+            确定要移除该物品卡片吗？删除后将无法恢复。
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
