@@ -1,4 +1,5 @@
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, useLayoutEffect } from "react";
+import { createPortal } from "react-dom";
 import { CalendarIcon, ChevronDownIcon } from "@/components/icons";
 
 interface CuteDatePickerProps {
@@ -17,6 +18,8 @@ export function CuteDatePicker({ value, onChange, label, hint }: CuteDatePickerP
     return new Date();
   });
   const ref = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const [rect, setRect] = useState<DOMRect | null>(null);
 
   useEffect(() => {
     if (value) {
@@ -24,9 +27,19 @@ export function CuteDatePicker({ value, onChange, label, hint }: CuteDatePickerP
     }
   }, [value]);
 
+  useLayoutEffect(() => {
+    if (open && ref.current) {
+      setRect(ref.current.getBoundingClientRect());
+    }
+  }, [open]);
+
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) {
+      const target = e.target as Node;
+      if (
+        ref.current && !ref.current.contains(target) &&
+        panelRef.current && !panelRef.current.contains(target)
+      ) {
         setOpen(false);
       }
     };
@@ -34,6 +47,15 @@ export function CuteDatePicker({ value, onChange, label, hint }: CuteDatePickerP
       document.addEventListener("mousedown", handleClickOutside);
       return () => document.removeEventListener("mousedown", handleClickOutside);
     }
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    const handleScroll = () => {
+      if (ref.current) setRect(ref.current.getBoundingClientRect());
+    };
+    window.addEventListener("scroll", handleScroll, true);
+    return () => window.removeEventListener("scroll", handleScroll, true);
   }, [open]);
 
   const year = viewDate.getFullYear();
@@ -55,10 +77,16 @@ export function CuteDatePicker({ value, onChange, label, hint }: CuteDatePickerP
     return `${y}年${m}月${day}日 ${weekDay}`;
   };
 
+  const toLocalDateStr = (d: Date) => {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+  };
+
   const handleSelect = (day: number) => {
     const d = new Date(year, month, day);
-    const dateStr = d.toISOString().split("T")[0];
-    onChange(dateStr);
+    onChange(toLocalDateStr(d));
     setOpen(false);
   };
 
@@ -78,7 +106,7 @@ export function CuteDatePicker({ value, onChange, label, hint }: CuteDatePickerP
   const isSelected = (day: number) => {
     if (!value) return false;
     const d = new Date(year, month, day);
-    return d.toISOString().split("T")[0] === value;
+    return toLocalDateStr(d) === value;
   };
 
   const startOffset = firstDay === 0 ? 6 : firstDay - 1; // Monday start
@@ -110,108 +138,118 @@ export function CuteDatePicker({ value, onChange, label, hint }: CuteDatePickerP
         <p className="mt-1 text-xs text-slate-400">{hint}</p>
       )}
 
-      {open && (
-        <div className="absolute left-0 right-0 top-full mt-1.5 z-50 rounded-2xl border border-slate-200 bg-white shadow-xl shadow-slate-200/50 p-4 animate-in fade-in zoom-in-95 origin-top duration-150">
-          {/* Header */}
-          <div className="flex items-center justify-between mb-4">
-            <button
-              type="button"
-              onClick={prevMonth}
-              className="flex h-8 w-8 items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition-colors cursor-pointer text-lg"
-            >
-              ←
-            </button>
-            <div className="text-base font-bold text-slate-700">
-              {year}年{month + 1}月
-            </div>
-            <button
-              type="button"
-              onClick={nextMonth}
-              className="flex h-8 w-8 items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition-colors cursor-pointer text-lg"
-            >
-              →
-            </button>
-          </div>
-
-          {/* Weekday headers */}
-          <div className="grid grid-cols-7 mb-2">
-            {WEEKDAYS.map((wd, i) => (
-              <div
-                key={wd}
-                className={`text-center text-xs font-semibold py-1 ${
-                  i >= 5 ? "text-slate-300" : "text-slate-400"
-                }`}
+      {open &&
+        createPortal(
+          <div
+            ref={panelRef}
+            style={{
+              position: "fixed",
+              top: (rect?.bottom ?? 0) + 6,
+              left: rect?.left ?? 0,
+              width: rect?.width ?? "auto",
+            }}
+            className="z-[100] rounded-2xl border border-slate-200 bg-white shadow-xl shadow-slate-200/50 p-3 animate-in fade-in zoom-in-95 origin-top duration-150"
+          >
+            {/* Header */}
+            <div className="flex items-center justify-between mb-2">
+              <button
+                type="button"
+                onClick={prevMonth}
+                className="flex h-8 w-8 items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition-colors cursor-pointer text-lg"
               >
-                {wd}
+                ←
+              </button>
+              <div className="text-base font-bold text-slate-700">
+                {year}年{month + 1}月
               </div>
-            ))}
-          </div>
+              <button
+                type="button"
+                onClick={nextMonth}
+                className="flex h-8 w-8 items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition-colors cursor-pointer text-lg"
+              >
+                →
+              </button>
+            </div>
 
-          {/* Day grid */}
-          <div className="grid grid-cols-7 gap-1">
-            {Array.from({ length: startOffset }).map((_, i) => (
-              <div key={`empty-${i}`} className="h-9" />
-            ))}
-            {Array.from({ length: daysInMonth }).map((_, i) => {
-              const day = i + 1;
-              const todayFlag = isToday(day);
-              const selectedFlag = isSelected(day);
-              const d = new Date(year, month, day);
-              const isWeekend = d.getDay() === 0 || d.getDay() === 6;
-
-              return (
-                <button
-                  key={day}
-                  type="button"
-                  onClick={() => handleSelect(day)}
-                  className={`h-9 w-full rounded-full text-sm font-medium transition-all duration-150 cursor-pointer relative
-                    ${selectedFlag
-                      ? "bg-slate-800 text-white shadow-sm shadow-slate-300 scale-110"
-                      : todayFlag
-                      ? "bg-slate-100 text-slate-800 font-bold ring-2 ring-slate-400"
-                      : isWeekend
-                      ? "text-slate-300 hover:bg-slate-50 hover:text-slate-600"
-                      : "text-slate-600 hover:bg-slate-50 hover:text-slate-800"
-                    }
-                  `}
+            {/* Weekday headers */}
+            <div className="grid grid-cols-7 mb-2">
+              {WEEKDAYS.map((wd, i) => (
+                <div
+                  key={wd}
+                  className={`text-center text-xs font-semibold py-1 ${
+                    i >= 5 ? "text-slate-300" : "text-slate-400"
+                  }`}
                 >
-                  {day}
-                  {todayFlag && !selectedFlag && (
-                    <span className="absolute -bottom-0.5 left-1/2 -translate-x-1/2 h-1 w-1 rounded-full bg-slate-600" />
-                  )}
-                </button>
-              );
-            })}
-          </div>
+                  {wd}
+                </div>
+              ))}
+            </div>
 
-          {/* Today button */}
-          <div className="mt-3 pt-3 border-t border-slate-100 flex justify-between items-center">
-            <button
-              type="button"
-              onClick={() => {
-                const todayStr = new Date().toISOString().split("T")[0];
-                onChange(todayStr);
-                setOpen(false);
-              }}
-              className="text-xs font-medium text-slate-500 hover:text-slate-700 transition-colors cursor-pointer"
-            >
-              回到今天
-            </button>
-            {value && (
+            {/* Day grid */}
+            <div className="grid grid-cols-7 gap-1">
+              {Array.from({ length: startOffset }).map((_, i) => (
+                <div key={`empty-${i}`} className="h-8" />
+              ))}
+              {Array.from({ length: daysInMonth }).map((_, i) => {
+                const day = i + 1;
+                const todayFlag = isToday(day);
+                const selectedFlag = isSelected(day);
+                const d = new Date(year, month, day);
+                const isWeekend = d.getDay() === 0 || d.getDay() === 6;
+
+                return (
+                  <button
+                    key={day}
+                    type="button"
+                    onClick={() => handleSelect(day)}
+                    className={`h-8 w-full rounded-full text-sm font-medium transition-all duration-150 cursor-pointer relative
+                      ${selectedFlag
+                        ? "bg-slate-800 text-white shadow-sm shadow-slate-300 scale-110"
+                        : todayFlag
+                        ? "bg-slate-100 text-slate-800 font-bold ring-2 ring-slate-400"
+                        : isWeekend
+                        ? "text-slate-300 hover:bg-slate-50 hover:text-slate-600"
+                        : "text-slate-600 hover:bg-slate-50 hover:text-slate-800"
+                      }
+                    `}
+                  >
+                    {day}
+                    {todayFlag && !selectedFlag && (
+                      <span className="absolute -bottom-0.5 left-1/2 -translate-x-1/2 h-1 w-1 rounded-full bg-slate-600" />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Today button */}
+            <div className="mt-2 pt-2 border-t border-slate-100 flex justify-between items-center">
               <button
                 type="button"
                 onClick={() => {
-                  onChange("");
+                  onChange(toLocalDateStr(new Date()));
                   setOpen(false);
                 }}
-                className="text-xs text-slate-400 hover:text-slate-600 transition-colors cursor-pointer"
+                className="text-xs font-medium text-slate-500 hover:text-slate-700 transition-colors cursor-pointer"
               >
-                清除日期
+                回到今天
               </button>
-            )}
-          </div>
-        </div>
-      )}
+              {value && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onChange("");
+                    setOpen(false);
+                  }}
+                  className="text-xs text-slate-400 hover:text-slate-600 transition-colors cursor-pointer"
+                >
+                  清除日期
+                </button>
+              )}
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 }

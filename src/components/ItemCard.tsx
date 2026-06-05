@@ -3,11 +3,22 @@ import { Item, CATEGORY_COLORS, CATEGORY_DOT_COLORS } from "@/types/item";
 import { getItemTip } from "@/utils/tips";
 import { formatDate } from "@/lib/utils";
 import { CheckCircleIcon, TrashIcon, WrenchIcon, ClockIcon, CalendarIcon, AlertTriangleIcon, UndoIcon, ShoppingBagIcon, ChevronDownIcon, LightbulbIcon, DropletsIcon, LipstickIcon, UtensilsIcon, PillIcon, HomeIcon, PackageIcon, SealedBoxIcon, OpenBoxIcon, PencilIcon } from "@/components/icons";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 interface ItemCardProps {
   item: Item;
   onConsume: (id: string) => void;
   onDiscard: (id: string) => void;
+  onDelete: (id: string) => void;
   onRepurpose: (id: string) => void;
   onRestore: (id: string) => void;
   onEdit: (item: Item) => void;
@@ -22,6 +33,7 @@ export function ItemCard({
   item,
   onConsume,
   onDiscard,
+  onDelete,
   onRepurpose,
   onRestore,
   onEdit,
@@ -32,6 +44,7 @@ export function ItemCard({
   showActions,
 }: ItemCardProps) {
   const [expanded, setExpanded] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
 
   // 获取该物品的智能小贴士
   const tip = useMemo(() => getItemTip(item), [item]);
@@ -118,20 +131,20 @@ export function ItemCard({
     : null;
 
   return (
+    <>
     <div
-      className={`rounded-xl border bg-white shadow-sm hover:shadow-md transition-all duration-200 cursor-pointer ${
-        expiryStatus === "expired" && item.status === "active"
-          ? "border-red-300 ring-1 ring-red-200"
-          : expiryStatus === "warning" && item.status === "active"
-          ? "border-amber-300 ring-1 ring-amber-200"
-          : item.status === "consumed"
-          ? "border-green-200 bg-green-50/50"
-          : isInTrash
-          ? "border-slate-200 bg-slate-50/50"
-          : isInRepurpose
-          ? "border-violet-200 bg-violet-50/50"
-          : "border-slate-200"
-      }`}
+      className={`rounded-xl border bg-white shadow-sm hover:shadow-md transition-all duration-200 ${expiryStatus === "expired" && item.status === "active"
+            ? "border-red-300 ring-1 ring-red-200"
+            : expiryStatus === "warning" && item.status === "active"
+            ? "border-amber-300 ring-1 ring-amber-200"
+            : item.status === "consumed"
+            ? "border-green-200 bg-green-50/50"
+            : isInTrash
+            ? "border-slate-200 bg-slate-50/50"
+            : isInRepurpose
+            ? "border-violet-200 bg-violet-50/50"
+            : "border-slate-200"
+        }`}
     >
       {/* Header */}
       <div className="p-4" onClick={() => setExpanded(!expanded)}>
@@ -174,6 +187,13 @@ export function ItemCard({
               title="编辑"
             >
               <PencilIcon size={14} />
+            </button>
+            <button
+              onClick={(e) => { e.stopPropagation(); setDeleteOpen(true); }}
+              className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-400 hover:bg-red-50 hover:text-red-500 transition-colors cursor-pointer"
+              title="丢弃"
+            >
+              <TrashIcon size={14} />
             </button>
             <ChevronDownIcon
               size={16}
@@ -324,13 +344,22 @@ export function ItemCard({
                     </>
                   )}
                   {expiryStatus === "warning" && (
-                    <button
-                      onClick={(e) => { e.stopPropagation(); onDiscard(item.id); }}
-                      className="flex-1 flex items-center justify-center gap-1.5 rounded-lg bg-red-600 px-3 py-2 text-xs font-bold text-white hover:bg-red-700 transition-colors cursor-pointer"
-                    >
-                      <TrashIcon size={14} />
-                      丢弃
-                    </button>
+                    <>
+                      <button
+                        onClick={(e) => { e.stopPropagation(); onDiscard(item.id); }}
+                        className="flex-1 flex items-center justify-center gap-1.5 rounded-lg bg-red-600 px-3 py-2 text-xs font-bold text-white hover:bg-red-700 transition-colors cursor-pointer"
+                      >
+                        <TrashIcon size={14} />
+                        丢弃
+                      </button>
+                      <button
+                        onClick={(e) => { e.stopPropagation(); onRepurpose(item.id); }}
+                        className="flex-1 flex items-center justify-center gap-1.5 rounded-lg bg-violet-600 px-3 py-2 text-xs font-bold text-white hover:bg-violet-700 transition-colors cursor-pointer"
+                      >
+                        <WrenchIcon size={14} />
+                        改造
+                      </button>
+                    </>
                   )}
                 </>
               )}
@@ -375,5 +404,27 @@ export function ItemCard({
         </div>
       )}
     </div>
+
+    {/* 删除确认弹窗 */}
+    <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>确认删除</AlertDialogTitle>
+          <AlertDialogDescription>
+            确定要将「{item.name}」彻底删除吗？删除后将无法恢复。
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>取消</AlertDialogCancel>
+          <AlertDialogAction
+            className="bg-red-600 hover:bg-red-700"
+            onClick={() => onDelete(item.id)}
+          >
+            确认删除
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+    </>
   );
 }

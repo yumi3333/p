@@ -9,12 +9,23 @@ import {
   UtensilsIcon, PillIcon, HomeIcon, PackageIcon, PencilIcon,
   SealedBoxIcon, OpenBoxIcon,
 } from "@/components/icons";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 interface GroupItemCardProps {
   /** 该组内的所有 Item（至少 1 条） */
   items: Item[];
   onConsume: (id: string) => void;
   onDiscard: (id: string) => void;
+  onDelete: (id: string) => void;
   onRepurpose: (id: string) => void;
   onRestore: (id: string) => void;
   onEdit: (item: Item, batches?: Item[]) => void;
@@ -29,6 +40,7 @@ export function GroupItemCard({
   items,
   onConsume,
   onDiscard,
+  onDelete,
   onRepurpose,
   onRestore,
   onEdit,
@@ -39,6 +51,7 @@ export function GroupItemCard({
   showActions,
 }: GroupItemCardProps) {
   const [expanded, setExpanded] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
   const primary = items[0];
 
   // 按状态分组
@@ -46,6 +59,7 @@ export function GroupItemCard({
     .filter(i => i.status === "active")
     .sort((a, b) => a.productionDate.localeCompare(b.productionDate));
   const activeCount = activeOnly.length;
+
   const discardedItems = items.filter(i => i.status === "discarded");
   const repurposedItems = items.filter(i => i.status === "repurposed");
 
@@ -274,7 +288,7 @@ export function GroupItemCard({
                       <TrashIcon size={12} />
                       丢弃
                     </button>
-                    {status === "expired" && (
+                    {(status === "expired" || status === "warning") && (
                       <button
                         onClick={(e) => { e.stopPropagation(); onRepurpose(item.id); }}
                         className="flex-1 flex items-center justify-center gap-1 rounded-md bg-violet-600 px-2 py-1.5 text-xs font-bold text-white hover:bg-violet-700 transition-colors cursor-pointer"
@@ -330,6 +344,7 @@ export function GroupItemCard({
   };
 
   return (
+    <>
     <div className={`rounded-xl border bg-white shadow-sm hover:shadow-md transition-all duration-200 ${overallBorder}`}>
       {/* Header */}
       <div className="p-4 cursor-pointer" onClick={() => setExpanded(!expanded)}>
@@ -411,6 +426,13 @@ export function GroupItemCard({
             >
               <PencilIcon size={14} />
             </button>
+            <button
+              onClick={(e) => { e.stopPropagation(); setDeleteOpen(true); }}
+              className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-400 hover:bg-red-50 hover:text-red-500 transition-colors cursor-pointer"
+              title="丢弃全部库存"
+            >
+              <TrashIcon size={14} />
+            </button>
             <ChevronDownIcon
               size={16}
               className={`text-slate-400 transition-transform flex-shrink-0 ${expanded ? "rotate-180" : ""}`}
@@ -445,5 +467,27 @@ export function GroupItemCard({
         </div>
       )}
     </div>
+
+    {/* 删除确认弹窗 */}
+    <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>确认删除</AlertDialogTitle>
+          <AlertDialogDescription>
+            确定要将「{primary.name}」{items.length > 1 ? `的全部 ${items.length} 条记录` : ""}彻底删除吗？删除后将无法恢复。
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>取消</AlertDialogCancel>
+          <AlertDialogAction
+            className="bg-red-600 hover:bg-red-700"
+            onClick={() => items.forEach(a => onDelete(a.id))}
+          >
+            确认删除
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+    </>
   );
 }

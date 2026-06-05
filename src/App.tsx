@@ -1,5 +1,7 @@
 import React, { useState, useMemo } from "react";
 import { useItems } from "@/hooks/use-items";
+import { useAuth } from "@/contexts/AuthContext";
+import { LoginPage } from "@/components/LoginPage";
 import { ItemCategory, CATEGORY_COLORS, CATEGORY_DOT_COLORS, getCategories, saveCategories, DEFAULT_CATEGORIES } from "@/types/item";
 import { AddItemForm } from "@/components/AddItemForm";
 import { ItemCard } from "@/components/ItemCard";
@@ -22,15 +24,56 @@ import {
   GripVerticalIcon,
   CheckCircleIcon,
   UndoIcon,
+  LogOutIcon,
+  UserIcon,
 } from "@/components/icons";
 import "./App.css";
 
-function App() {
+function AuthMenu() {
+  const { user, signOut } = useAuth();
+  const [showMenu, setShowMenu] = useState(false);
+
+  if (!user) return null;
+
+  return (
+    <div className="relative">
+      <button
+        onClick={() => setShowMenu(!showMenu)}
+        className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-700 transition-colors cursor-pointer"
+      >
+        <UserIcon size={14} />
+        <span className="hidden sm:inline max-w-[80px] truncate">{user.email?.split("@")[0] || "用户"}</span>
+      </button>
+      {showMenu && (
+        <>
+          <div className="fixed inset-0 z-10" onClick={() => setShowMenu(false)} />
+          <div className="absolute right-0 top-full mt-1 z-20 w-44 rounded-xl border border-slate-200 bg-white shadow-lg py-1">
+            <div className="px-3 py-2 border-b border-slate-100">
+              <p className="text-xs font-medium text-slate-900 truncate">{user.email?.split("@")[0] || "用户"}</p>
+              <p className="text-xs text-slate-400 truncate">{user.email}</p>
+            </div>
+            <button
+              onClick={() => { signOut(); setShowMenu(false); }}
+              className="flex w-full items-center gap-2 px-3 py-2 text-xs text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
+            >
+              <LogOutIcon size={14} />
+              退出登录
+            </button>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+function AppContent() {
   const {
     items,
+    loading,
     addItem,
     updateItem,
     updateItemStatus,
+    deleteItem,
     activeView,
     setActiveView,
     getFilteredItems,
@@ -177,6 +220,10 @@ function App() {
     updateItemStatus(id, "discarded");
   };
 
+  const handleDelete = (id: string) => {
+    deleteItem(id);
+  };
+
   const handleRepurpose = (id: string) => {
     updateItemStatus(id, "repurposed");
   };
@@ -259,6 +306,16 @@ function App() {
 
   return (
     <div className="min-h-screen bg-slate-50">
+      {/* Loading overlay */}
+      {loading && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-white/60 backdrop-blur-sm">
+          <div className="flex flex-col items-center gap-3">
+            <div className="h-8 w-8 animate-spin rounded-full border-3 border-slate-300 border-t-slate-900" />
+            <p className="text-sm text-slate-500">加载数据中...</p>
+          </div>
+        </div>
+      )}
+
       {/* Header */}
       <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/80 backdrop-blur-md">
         <div className="mx-auto max-w-5xl px-4">
@@ -272,13 +329,16 @@ function App() {
                 <p className="text-xs text-slate-400">记录每一件家当</p>
               </div>
             </div>
-            <button
+            <div className="flex items-center gap-2">
+              <AuthMenu />
+              <button
               onClick={() => setShowAddForm(true)}
               className="flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-sm font-bold text-white hover:bg-slate-800 transition-colors cursor-pointer shadow-sm"
             >
               <PlusIcon size={16} />
               入库
             </button>
+            </div>
           </div>
 
           {/* Navigation tabs */}
@@ -553,6 +613,7 @@ function App() {
                     items={groupItems}
                     onConsume={handleConsume}
                     onDiscard={handleDiscard}
+                    onDelete={handleDelete}
                     onRepurpose={handleRepurpose}
                     onRestore={handleRestore}
                     onEdit={handleEdit}
@@ -577,6 +638,7 @@ function App() {
                     item={item}
                     onConsume={handleConsume}
                     onDiscard={handleDiscard}
+                    onDelete={handleDelete}
                     onRepurpose={handleRepurpose}
                     onRestore={handleRestore}
                     onEdit={handleEdit}
@@ -683,3 +745,8 @@ function App() {
 }
 
 export default App;
+
+// App 入口：暂时跳过认证（等 Supabase 配好后再恢复）
+function App() {
+  return <AppContent />;
+}

@@ -70,12 +70,19 @@ export function AddItemForm({ onAdd, onClose, categoryOrder, initialData, onEdit
   const [shelfLifeMonths, setShelfLifeMonths] = useState(initialData?.shelfLifeMonths ?? 0);
   const [sealedExpiryDate, setSealedExpiryDate] = useState(initialData?.sealedExpiryDate ?? "");
   const [expiryDateAutoCalculated, setExpiryDateAutoCalculated] = useState(false);
-  const [openedExpiryMonths, setOpenedExpiryMonths] = useState(initialData?.openedExpiryMonths ?? 6);
+  const [openedExpiryMonths, setOpenedExpiryMonths] = useState(initialData?.openedExpiryMonths ?? 0);
   const [openedDate, setOpenedDate] = useState(initialData?.openedDate ?? "");
   const [purchaseDate, setPurchaseDate] = useState(initialData?.purchaseDate ?? "");
   const [purchasePrice, setPurchasePrice] = useState(initialData?.purchasePrice != null ? String(initialData.purchasePrice) : "");
   const [notes, setNotes] = useState(initialData?.notes ?? "");
   const [hasOpened, setHasOpened] = useState(!!(initialData?.openedDate));
+  const [formError, setFormError] = useState("");
+
+  // 校验：购入日期不能早于生产日期
+  const validateDateOrder = (prodDate: string, purDate: string): boolean => {
+    if (!prodDate || !purDate) return true; // 可以不填
+    return purDate >= prodDate;
+  };
 
   // ========== 方案2：批量批次 ==========
   const initialBatchRows: BatchRow[] = isMultiBatchEdit && editBatches
@@ -175,42 +182,6 @@ export function AddItemForm({ onAdd, onClose, categoryOrder, initialData, onEdit
     });
   };
 
-  // 判断所有批次是否完全相同
-  const allBatchesIdentical = isMultiBatchEdit && batchRows.length > 1 && batchRows.every(row =>
-    row.productionDate === batchRows[0].productionDate &&
-    row.sealedExpiryDate === batchRows[0].sealedExpiryDate &&
-    row.openedDate === batchRows[0].openedDate
-  );
-
-  const updateAllBatchRows = (field: keyof BatchRow, value: string | null) => {
-    setBatchRows((prev) => prev.map((row) => {
-      const next = { ...row };
-      if (field === "productionDate") {
-        next.productionDate = value as string;
-        if (next.productionDate && shelfLifeMonths > 0) {
-          const d = new Date(next.productionDate);
-          d.setMonth(d.getMonth() + shelfLifeMonths);
-          next.sealedExpiryDate = d.toISOString().split("T")[0];
-          next.expiryDateAutoCalculated = true;
-        }
-      } else if (field === "sealedExpiryDate") {
-        next.sealedExpiryDate = value as string;
-        next.expiryDateAutoCalculated = false;
-      } else if (field === "openedDate") {
-        next.openedDate = value as string | null;
-      }
-      return next;
-    }));
-  };
-
-  const toggleAllBatchesOpened = () => {
-    setBatchRows((prev) => {
-      const firstOpened = !!prev[0].openedDate;
-      const newDate = firstOpened ? null : new Date().toISOString().split("T")[0];
-      return prev.map((row) => ({ ...row, openedDate: newDate }));
-    });
-  };
-
   const updateBatchOpenedDate = (index: number, date: string) => {
     setBatchRows((prev) => {
       const next = [...prev];
@@ -258,6 +229,11 @@ export function AddItemForm({ onAdd, onClose, categoryOrder, initialData, onEdit
   const handleNormalSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
+    if (!validateDateOrder(productionDate, purchaseDate)) {
+      setFormError("购入日期不能早于生产日期");
+      return;
+    }
+    setFormError("");
     onAdd(buildItemData(productionDate, shelfLifeMonths, sealedExpiryDate));
     onClose();
   };
@@ -265,6 +241,13 @@ export function AddItemForm({ onAdd, onClose, categoryOrder, initialData, onEdit
   const handleBatchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
+    for (const row of batchRows) {
+      if (!validateDateOrder(row.productionDate, purchaseDate)) {
+        setFormError("购入日期不能早于生产日期");
+        return;
+      }
+    }
+    setFormError("");
     const groupId = crypto.randomUUID();
     batchRows.forEach((row, idx) => {
       if (!row.productionDate && !row.sealedExpiryDate) return;
@@ -276,6 +259,11 @@ export function AddItemForm({ onAdd, onClose, categoryOrder, initialData, onEdit
   const handleQuickSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
+    if (!validateDateOrder(productionDate, purchaseDate)) {
+      setFormError("购入日期不能早于生产日期");
+      return;
+    }
+    setFormError("");
     // 一次性批量提交
     const groupId = crypto.randomUUID();
     for (let i = 0; i < quickBatchSize; i++) {
@@ -565,6 +553,9 @@ export function AddItemForm({ onAdd, onClose, categoryOrder, initialData, onEdit
       </div>
 
       {/* 提交 */}
+      {formError && (
+        <p className="text-sm font-medium text-red-600 bg-red-50 rounded-lg px-3 py-2">{formError}</p>
+      )}
       <button
         type="submit"
         className={`w-full rounded-xl py-3 text-sm font-bold text-white transition-colors cursor-pointer bg-slate-900 hover:bg-slate-800`}
@@ -705,6 +696,9 @@ export function AddItemForm({ onAdd, onClose, categoryOrder, initialData, onEdit
       </div>
 
       {/* 提交 */}
+      {formError && (
+        <p className="text-sm font-medium text-red-600 bg-red-50 rounded-lg px-3 py-2">{formError}</p>
+      )}
       <button
         type="submit"
         className="w-full rounded-xl bg-slate-900 py-3 text-sm font-bold text-white hover:bg-slate-800 transition-colors cursor-pointer"
@@ -837,6 +831,9 @@ export function AddItemForm({ onAdd, onClose, categoryOrder, initialData, onEdit
           <span className="text-sm text-slate-500">件</span>
         </div>
 
+        {formError && (
+          <p className="text-sm font-medium text-red-600 bg-red-50 rounded-lg px-3 py-2">{formError}</p>
+        )}
         <button
           type="submit"
           className="w-full rounded-xl bg-slate-900 py-2.5 text-sm font-bold text-white hover:bg-slate-800 transition-colors cursor-pointer"
@@ -851,6 +848,11 @@ export function AddItemForm({ onAdd, onClose, categoryOrder, initialData, onEdit
   const handleEditSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim() || !initialData) return;
+    if (!validateDateOrder(productionDate, purchaseDate)) {
+      setFormError("购入日期不能早于生产日期");
+      return;
+    }
+    setFormError("");
 
     if (isMultiBatchEdit && onBatchEdit) {
       const sharedUpdates = {
