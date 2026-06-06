@@ -1,4 +1,3 @@
-import type React from "react";
 import type { Item } from "@/types/item";
 import { AlertTriangleIcon, ClockIcon, CheckCircleIcon, ShoppingBagIcon } from "@/components/icons";
 
