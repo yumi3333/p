@@ -48,45 +48,37 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => subscription.unsubscribe();
   }, []);
 
-  const signIn = useCallback(async (usernameOrEmail: string, password: string) => {
+  const signIn = useCallback(async (username: string, password: string) => {
     if (!isSupabaseAvailable || !supabase) {
-      return { error: "Supabase 未配置，无法登录" };
+      return { error: "服务未配置，无法登录" };
     }
-    let email = usernameOrEmail;
-    if (!usernameOrEmail.includes("@")) {
-      email = `${usernameOrEmail}@propintel.local`;
-    }
+    // 内部用用户名生成唯一标识（用户无感知）
+    const email = `${username}@propintel.local`;
 
     const { error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) {
       if (error.message.includes("Invalid login credentials")) {
         return { error: "用户名或密码错误" };
       }
-      if (error.message.includes("Email not confirmed")) {
-        return { error: "账户未确认，请先验证邮箱" };
-      }
-      return { error: error.message };
+      return { error: "登录失败，请重试" };
     }
     return {};
   }, []);
 
-  const signUp = useCallback(async (usernameOrEmail: string, password: string) => {
+  const signUp = useCallback(async (username: string, password: string) => {
     if (!isSupabaseAvailable || !supabase) {
-      return { error: "Supabase 未配置，无法注册" };
+      return { error: "服务未配置，无法注册" };
     }
-    let email = usernameOrEmail;
-    if (!usernameOrEmail.includes("@")) {
-      email = `${usernameOrEmail}@propintel.local`;
-    }
+    const email = `${username}@propintel.local`;
 
     const { data, error } = await supabase.auth.signUp({ email, password });
     if (error) {
       if (error.message.includes("already registered")) {
-        return { error: "该用户已存在，请直接登录" };
+        return { error: "该用户名已存在，请直接登录" };
       }
-      return { error: error.message };
+      return { error: "注册失败，请重试" };
     }
-    // 如果注册后直接返回了 session（邮箱确认关闭时），自动登录
+    // 注册成功后直接自动登录
     if (data.session) {
       setSession(data.session);
       setUser(data.session.user);

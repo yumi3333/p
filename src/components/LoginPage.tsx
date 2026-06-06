@@ -79,13 +79,13 @@ export function LoginPage({ onSkipLogin }: LoginPageProps) {
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <label className="block text-xs font-medium text-slate-700 mb-1.5">
-                {isRegister ? "用户名" : "用户名 / 邮箱"}
+                用户名
               </label>
               <input
                 type="text"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
-                placeholder={isRegister ? "输入用户名" : "输入用户名或邮箱"}
+                placeholder="输入用户名"
                 className="w-full px-3 py-2.5 rounded-lg border border-slate-200 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition"
                 autoFocus
               />

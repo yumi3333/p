@@ -37,6 +37,8 @@ function AuthMenu() {
 
   if (!user) return null;
 
+  const username = user.email?.split("@")[0] || "用户";
+
   return (
     <div className="relative">
       <button
@@ -44,15 +46,14 @@ function AuthMenu() {
         className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-700 transition-colors cursor-pointer"
       >
         <UserIcon size={14} />
-        <span className="hidden sm:inline max-w-[80px] truncate">{user.email?.split("@")[0] || "用户"}</span>
+        <span className="hidden sm:inline max-w-[80px] truncate">{username}</span>
       </button>
       {showMenu && (
         <>
           <div className="fixed inset-0 z-10" onClick={() => setShowMenu(false)} />
           <div className="absolute right-0 top-full mt-1 z-20 w-44 rounded-xl border border-slate-200 bg-white shadow-lg py-1">
             <div className="px-3 py-2 border-b border-slate-100">
-              <p className="text-xs font-medium text-slate-900 truncate">{user.email?.split("@")[0] || "用户"}</p>
-              <p className="text-xs text-slate-400 truncate">{user.email}</p>
+              <p className="text-xs font-medium text-slate-900 truncate">{username}</p>
             </div>
             <button
               onClick={() => { signOut(); setShowMenu(false); }}
