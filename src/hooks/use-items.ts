@@ -68,7 +68,8 @@ function generateId(): string {
 }
 
 export function useItems() {
-  const { userId } = useAuth();
+  const { user } = useAuth();
+  const userId = user?.id || null;
   const [items, setItems] = useState<Item[]>([]);
   const [activeView, setActiveView] = useState<"inventory" | "trash" | "repurpose">("inventory");
   const [loading, setLoading] = useState(true);

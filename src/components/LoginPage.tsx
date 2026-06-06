@@ -1,9 +1,31 @@
-import React from "react";
-import { SignIn, SignUp } from "@clerk/clerk-react";
+import React, { useState } from "react";
+import { useAuth } from "@/contexts/AuthContext";
 import { PackageIcon } from "./icons";
 
 export function LoginPage() {
-  const [mode, setMode] = React.useState<"sign-in" | "sign-up">("sign-in");
+  const [mode, setMode] = useState<"sign-in" | "sign-up">("sign-in");
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+  const { signIn, signUp } = useAuth();
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError("");
+    if (!username.trim() || !password) {
+      setError("请输入用户名和密码");
+      return;
+    }
+    setLoading(true);
+    const result = mode === "sign-in"
+      ? await signIn(username.trim(), password)
+      : await signUp(username.trim(), password);
+    setLoading(false);
+    if (result.error) {
+      setError(result.error);
+    }
+  };
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-950 px-4">
@@ -17,63 +39,61 @@ export function LoginPage() {
           <p className="text-xs text-slate-400 mt-1">记录每一件家当</p>
         </div>
 
-        {/* Clerk 登录/注册卡片 */}
-        <div className="bg-white rounded-2xl shadow-xl overflow-hidden">
-          {mode === "sign-in" ? (
-            <>
-              <SignIn
-                routing="virtual"
-                appearance={{
-                  elements: {
-                    rootBox: "w-full",
-                    card: "shadow-none rounded-none p-4",
-                    headerTitle: "text-base font-bold",
-                    headerSubtitle: "text-xs",
-                    formButtonPrimary:
-                      "bg-slate-900 hover:bg-slate-800 text-sm font-semibold",
-                    formFieldInput:
-                      "rounded-lg border-slate-200 text-sm",
-                    footerAction: "text-xs",
-                  },
-                }}
-              />
-              <div className="px-4 pb-4 text-center">
-                <button
-                  onClick={() => setMode("sign-up")}
-                  className="text-xs text-indigo-600 hover:text-indigo-800 transition-colors cursor-pointer"
-                >
-                  没有账户？去注册
-                </button>
-              </div>
-            </>
-          ) : (
-            <>
-              <SignUp
-                routing="virtual"
-                appearance={{
-                  elements: {
-                    rootBox: "w-full",
-                    card: "shadow-none rounded-none p-4",
-                    headerTitle: "text-base font-bold",
-                    headerSubtitle: "text-xs",
-                    formButtonPrimary:
-                      "bg-slate-900 hover:bg-slate-800 text-sm font-semibold",
-                    formFieldInput:
-                      "rounded-lg border-slate-200 text-sm",
-                    footerAction: "text-xs",
-                  },
-                }}
-              />
-              <div className="px-4 pb-4 text-center">
-                <button
-                  onClick={() => setMode("sign-in")}
-                  className="text-xs text-indigo-600 hover:text-indigo-800 transition-colors cursor-pointer"
-                >
-                  已有账户？去登录
-                </button>
-              </div>
-            </>
+        {/* 登录/注册卡片 */}
+        <div className="bg-white rounded-2xl shadow-xl p-6">
+          <h2 className="text-base font-bold text-slate-900 mb-1">
+            {mode === "sign-in" ? "登录" : "注册"}
+          </h2>
+          <p className="text-xs text-slate-500 mb-4">
+            {mode === "sign-in" ? "欢迎回来" : "创建新账户，数据将同步到云端"}
+          </p>
+
+          {error && (
+            <div className="mb-3 rounded-lg bg-red-50 px-3 py-2 text-xs text-red-600">
+              {error}
+            </div>
           )}
+
+          <form onSubmit={handleSubmit} className="space-y-3">
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">用户名</label>
+              <input
+                type="text"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                placeholder="输入用户名"
+                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900"
+                disabled={loading}
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">密码</label>
+              <input
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="输入密码"
+                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900"
+                disabled={loading}
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full rounded-lg bg-slate-900 py-2.5 text-sm font-bold text-white hover:bg-slate-800 transition-colors disabled:opacity-50"
+            >
+              {loading ? "处理中..." : mode === "sign-in" ? "登录" : "注册"}
+            </button>
+          </form>
+
+          <div className="mt-4 text-center">
+            <button
+              onClick={() => { setMode(mode === "sign-in" ? "sign-up" : "sign-in"); setError(""); }}
+              className="text-xs text-indigo-600 hover:text-indigo-800 transition-colors cursor-pointer"
+            >
+              {mode === "sign-in" ? "没有账户？去注册" : "已有账户？去登录"}
+            </button>
+          </div>
         </div>
 
         <p className="text-center text-xs text-slate-500 mt-4">

@@ -3,7 +3,6 @@ import { useItems } from "@/hooks/use-items";
 import { useAuth } from "@/contexts/AuthContext";
 import { LoginPage } from "@/components/LoginPage";
 import type { ItemCategory } from "@/types/item";
-import { SignOutButton } from "@clerk/clerk-react";
 import { CATEGORY_COLORS, getCategories, saveCategories, DEFAULT_CATEGORIES } from "@/types/item";
 import { AddItemForm } from "@/components/AddItemForm";
 import { ItemCard } from "@/components/ItemCard";
@@ -33,10 +32,12 @@ import {
 import "./App.css";
 
 function AuthMenu() {
-  const { isSignedIn, username } = useAuth();
+  const { user, signOut } = useAuth();
   const [showMenu, setShowMenu] = useState(false);
 
-  if (!isSignedIn) return null;
+  if (!user) return null;
+
+  const username = user.email?.split("@")[0] || "用户";
 
   return (
     <div className="relative">
@@ -45,24 +46,22 @@ function AuthMenu() {
         className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-700 transition-colors cursor-pointer"
       >
         <UserIcon size={14} />
-        <span className="hidden sm:inline max-w-[80px] truncate">{username || "用户"}</span>
+        <span className="hidden sm:inline max-w-[80px] truncate">{username}</span>
       </button>
       {showMenu && (
         <>
           <div className="fixed inset-0 z-10" onClick={() => setShowMenu(false)} />
           <div className="absolute right-0 top-full mt-1 z-20 w-44 rounded-xl border border-slate-200 bg-white shadow-lg py-1">
             <div className="px-3 py-2 border-b border-slate-100">
-              <p className="text-xs font-medium text-slate-900 truncate">{username || "用户"}</p>
+              <p className="text-xs font-medium text-slate-900 truncate">{username}</p>
             </div>
-            <SignOutButton>
-              <button
-                onClick={() => setShowMenu(false)}
-                className="flex w-full items-center gap-2 px-3 py-2 text-xs text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
-              >
-                <LogOutIcon size={14} />
-                退出登录
-              </button>
-            </SignOutButton>
+            <button
+              onClick={() => { signOut(); setShowMenu(false); }}
+              className="flex w-full items-center gap-2 px-3 py-2 text-xs text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
+            >
+              <LogOutIcon size={14} />
+              退出登录
+            </button>
           </div>
         </>
       )}
@@ -758,13 +757,11 @@ function AppContent() {
   );
 }
 
-export default App;
-
-// App 入口：Clerk 认证守卫
+// App 入口：Supabase 认证守卫
 function App() {
-  const { isSignedIn, isLoaded } = useAuth();
+  const { user, loading } = useAuth();
 
-  if (!isLoaded) {
+  if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-50">
         <div className="flex flex-col items-center gap-3">
@@ -775,9 +772,11 @@ function App() {
     );
   }
 
-  if (!isSignedIn) {
+  if (!user) {
     return <LoginPage />;
   }
 
   return <AppContent />;
 }
+
+export default App;
