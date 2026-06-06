@@ -22,6 +22,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    if (!supabase) {
+      setLoading(false);
+      return;
+    }
+
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (session?.user) {
         setUser({ id: session.user.id, email: session.user.email || undefined });
@@ -43,17 +48,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const signIn = async (email: string, password: string) => {
+    if (!supabase) return { error: "Supabase 未配置" };
     const { error } = await supabase.auth.signInWithPassword({ email, password });
     return { error: error?.message };
   };
 
   const signUp = async (email: string, password: string) => {
+    if (!supabase) return { error: "Supabase 未配置" };
     const { error } = await supabase.auth.signUp({ email, password });
     return { error: error?.message };
   };
 
   const signOut = async () => {
-    await supabase.auth.signOut();
+    if (supabase) await supabase.auth.signOut();
     setUser(null);
   };
 

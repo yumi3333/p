@@ -1,6 +1,6 @@
-import React, { useState, useMemo } from "react";
+import { useState, useMemo } from "react";
 import type { Item } from "@/types/item";
-import { CATEGORY_COLORS, CATEGORY_DOT_COLORS } from "@/types/item";
+import { CATEGORY_COLORS } from "@/types/item";
 import { getItemTip, getRepurposeTip } from "@/utils/tips";
 import { formatDate } from "@/lib/utils";
 import { CheckCircleIcon, TrashIcon, WrenchIcon, ClockIcon, CalendarIcon, AlertTriangleIcon, UndoIcon, ShoppingBagIcon, ChevronDownIcon, LightbulbIcon, DropletsIcon, LipstickIcon, UtensilsIcon, PillIcon, HomeIcon, PackageIcon, SealedBoxIcon, OpenBoxIcon, PencilIcon } from "@/components/icons";

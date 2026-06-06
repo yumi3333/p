@@ -14,28 +14,7 @@ if (supabaseUrl && supabaseAnonKey && supabaseUrl !== "https://your-project-id.s
   console.warn("Supabase 未配置，使用本地存储模式");
 }
 
-/**
- * 获取或创建一个绑定了 Clerk JWT 的 Supabase 客户端
- * 每次用 Clerk 的 getToken() 获取最新 token，用于 RLS
- */
-export function getSupabase(getClerkToken?: () => Promise<string | null>): SupabaseClient | null {
-  if (supabaseDisabled || !supabaseUrl || !supabaseAnonKey) return null;
-
-  if (!getClerkToken) return _supabase;
-
-  // 创建带 JWT 的客户端（用于 RLS 验证）
-  return createClient(supabaseUrl, supabaseAnonKey, {
-    auth: { autoRefreshToken: false, persistSession: false },
-    global: {
-      headers: async () => {
-        const token = await getClerkToken();
-        return token ? { Authorization: `Bearer ${token}` } : {};
-      },
-    },
-  });
-}
-
-/** 不带 JWT 的基础客户端（用于不需要 RLS 的场景，靠 app 层过滤） */
+/** Supabase 基础客户端 */
 export const supabase = _supabase;
 export const isSupabaseAvailable = !supabaseDisabled;
 
