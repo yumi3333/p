@@ -4,7 +4,7 @@ import { PackageIcon } from "./icons";
 
 export function LoginPage() {
   const [mode, setMode] = useState<"sign-in" | "sign-up">("sign-in");
-  const [username, setUsername] = useState("");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -13,14 +13,18 @@ export function LoginPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
-    if (!username.trim() || !password) {
-      setError("请输入用户名和密码");
+    if (!email.trim() || !password) {
+      setError("请输入邮箱和密码");
+      return;
+    }
+    if (!email.includes("@")) {
+      setError("请输入有效的邮箱地址");
       return;
     }
     setLoading(true);
     const result = mode === "sign-in"
-      ? await signIn(username.trim(), password)
-      : await signUp(username.trim(), password);
+      ? await signIn(email.trim(), password)
+      : await signUp(email.trim(), password);
     setLoading(false);
     if (result.error) {
       setError(result.error);
@@ -56,12 +60,12 @@ export function LoginPage() {
 
           <form onSubmit={handleSubmit} className="space-y-3">
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">用户名</label>
+              <label className="block text-xs font-medium text-slate-700 mb-1">邮箱</label>
               <input
-                type="text"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                placeholder="输入用户名"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="输入邮箱地址"
                 className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900"
                 disabled={loading}
               />

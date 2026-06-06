@@ -4,8 +4,8 @@ import { supabase } from "@/lib/supabase";
 interface AuthState {
   user: { id: string; email?: string } | null;
   loading: boolean;
-  signIn: (username: string, password: string) => Promise<{ error?: string }>;
-  signUp: (username: string, password: string) => Promise<{ error?: string }>;
+  signIn: (email: string, password: string) => Promise<{ error?: string }>;
+  signUp: (email: string, password: string) => Promise<{ error?: string }>;
   signOut: () => Promise<void>;
 }
 
@@ -17,16 +17,11 @@ const AuthContext = createContext<AuthState>({
   signOut: async () => {},
 });
 
-function usernameToEmail(username: string): string {
-  return `${username}@propintel.local`;
-}
-
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<{ id: string; email?: string } | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // 检查当前会话
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (session?.user) {
         setUser({ id: session.user.id, email: session.user.email || undefined });
@@ -34,7 +29,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setLoading(false);
     });
 
-    // 监听登录状态变化
     const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
       if (session?.user) {
         setUser({ id: session.user.id, email: session.user.email || undefined });
@@ -48,14 +42,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
-  const signIn = async (username: string, password: string) => {
-    const email = usernameToEmail(username);
+  const signIn = async (email: string, password: string) => {
     const { error } = await supabase.auth.signInWithPassword({ email, password });
     return { error: error?.message };
   };
 
-  const signUp = async (username: string, password: string) => {
-    const email = usernameToEmail(username);
+  const signUp = async (email: string, password: string) => {
     const { error } = await supabase.auth.signUp({ email, password });
     return { error: error?.message };
   };
