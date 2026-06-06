@@ -14,7 +14,7 @@ if (supabaseUrl && supabaseAnonKey && supabaseUrl !== "https://your-project-id.s
   console.warn("Supabase 未配置，使用本地存储模式");
 }
 
-/** Supabase 基础客户端 */
+/** Supabase 基础客户端（优先使用云端存储，未配置时回退本地） */
 export const supabase = _supabase;
 export const isSupabaseAvailable = !supabaseDisabled;
 
