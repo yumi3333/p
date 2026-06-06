@@ -1,13 +1,31 @@
 import React, { createContext, useContext, useEffect, useState, useCallback } from "react";
 import type { User, Session } from "@supabase/supabase-js";
 import { supabase, isSupabaseAvailable } from "@/lib/supabase";
+import {
+  localSignIn,
+  localSignUp,
+  saveLocalSession,
+  getLocalSession,
+  clearLocalSession,
+} from "@/utils/local-auth";
+
+/** 本地用户对象，兼容 Supabase User 接口 */
+export interface LocalUser {
+  id: string;
+  email: string;
+  isLocal: true;
+}
+
+export function isLocalUser(user: User | LocalUser | null): user is LocalUser {
+  return user !== null && "isLocal" in user && user.isLocal === true;
+}
 
 interface AuthState {
-  user: User | null;
+  user: User | LocalUser | null;
   session: Session | null;
   loading: boolean;
-  signIn: (email: string, password: string) => Promise<{ error?: string }>;
-  signUp: (email: string, password: string) => Promise<{ error?: string }>;
+  signIn: (username: string, password: string) => Promise<{ error?: string }>;
+  signUp: (username: string, password: string) => Promise<{ error?: string }>;
   signOut: () => Promise<void>;
 }
 
@@ -15,80 +33,132 @@ const AuthContext = createContext<AuthState>({
   user: null,
   session: null,
   loading: false,
-  signIn: async () => ({ error: "Supabase 未配置" }),
-  signUp: async () => ({ error: "Supabase 未配置" }),
+  signIn: async () => ({ error: "未初始化" }),
+  signUp: async () => ({ error: "未初始化" }),
   signOut: async () => {},
 });
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUser] = useState<User | LocalUser | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (!isSupabaseAvailable || !supabase) {
+    async function initAuth() {
+      // 1. 先检查 Supabase session
+      if (isSupabaseAvailable && supabase) {
+        const { data: { session: s } } = await supabase.auth.getSession();
+        if (s?.user) {
+          setSession(s);
+          setUser(s.user);
+          setLoading(false);
+          return;
+        }
+      }
+
+      // 2. 再检查本地 session
+      const localSession = getLocalSession();
+      if (localSession) {
+        setUser({
+          id: `local_${localSession.username}`,
+          email: `${localSession.username}@local`,
+          isLocal: true,
+        });
+      }
+
       setLoading(false);
-      return;
     }
 
-    // 获取当前 session
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
-      setUser(session?.user ?? null);
-      setLoading(false);
-    });
+    initAuth();
 
-    // 监听认证状态变化
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setSession(session);
-      setUser(session?.user ?? null);
-      setLoading(false);
-    });
-
-    return () => subscription.unsubscribe();
+    // 监听 Supabase 认证状态变化
+    if (isSupabaseAvailable && supabase) {
+      const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, s) => {
+        if (s?.user) {
+          setSession(s);
+          setUser(s.user);
+        }
+      });
+      return () => subscription.unsubscribe();
+    }
   }, []);
 
   const signIn = useCallback(async (username: string, password: string) => {
-    if (!isSupabaseAvailable || !supabase) {
-      return { error: "服务未配置，无法登录" };
-    }
-    // 内部用用户名生成唯一标识（用户无感知）
     const email = `${username}@propintel.local`;
 
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
-    if (error) {
-      if (error.message.includes("Invalid login credentials")) {
-        return { error: "用户名或密码错误" };
+    // 1. 先尝试 Supabase 登录
+    if (isSupabaseAvailable && supabase) {
+      const { error, data } = await supabase.auth.signInWithPassword({ email, password });
+      if (!error && data.session) {
+        setSession(data.session);
+        setUser(data.session.user);
+        return {};
       }
-      return { error: "登录失败，请重试" };
     }
+
+    // 2. Supabase 失败 → 尝试本地登录
+    const result = await localSignIn(username, password);
+    if (result.error) {
+      return { error: "用户名或密码错误" };
+    }
+
+    saveLocalSession(username);
+    setUser({
+      id: `local_${username}`,
+      email: `${username}@local`,
+      isLocal: true,
+    });
     return {};
   }, []);
 
   const signUp = useCallback(async (username: string, password: string) => {
-    if (!isSupabaseAvailable || !supabase) {
-      return { error: "服务未配置，无法注册" };
-    }
     const email = `${username}@propintel.local`;
 
-    const { data, error } = await supabase.auth.signUp({ email, password });
-    if (error) {
-      if (error.message.includes("already registered")) {
-        return { error: "该用户名已存在，请直接登录" };
+    // 1. 先创建本地账户（保底，确保用户能立即使用）
+    const localResult = await localSignUp(username, password);
+    if (localResult.error && !localResult.error.includes("已存在")) {
+      return localResult;
+    }
+
+    // 2. 静默尝试 Supabase 注册（后台进行，不阻塞用户）
+    if (isSupabaseAvailable && supabase) {
+      const { data, error } = await supabase.auth.signUp({ email, password });
+      if (!error) {
+        if (data.session) {
+          // Supabase 注册成功且自动登录（邮件确认已关闭）
+          setSession(data.session);
+          setUser(data.session.user);
+          return {};
+        }
+        // Supabase 注册成功但需要邮件确认 → 先用本地账户
+      } else if (error.message.includes("already registered")) {
+        // 用户已在 Supabase 存在，尝试直接登录
+        const { data: signInData, error: signInError } = await supabase.auth.signInWithPassword({ email, password });
+        if (!signInError && signInData.session) {
+          setSession(signInData.session);
+          setUser(signInData.session.user);
+          return {};
+        }
       }
-      return { error: "注册失败，请重试" };
     }
-    // 注册成功后直接自动登录
-    if (data.session) {
-      setSession(data.session);
-      setUser(data.session.user);
-    }
+
+    // 3. 回退到本地登录状态
+    saveLocalSession(username);
+    setUser({
+      id: `local_${username}`,
+      email: `${username}@local`,
+      isLocal: true,
+    });
     return {};
   }, []);
 
   const signOut = useCallback(async () => {
-    if (!isSupabaseAvailable || !supabase) return;
-    await supabase.auth.signOut();
+    clearLocalSession();
+    if (isSupabaseAvailable && supabase) {
+      await supabase.auth.signOut();
+    }
+    setUser(null);
+    setSession(null);
   }, []);
 
   return (
